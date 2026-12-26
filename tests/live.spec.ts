@@ -93,6 +93,34 @@ test('two visitors see adds, edits and removals in place and recover changes mad
   }
 })
 
+test('planned rotation and early transport closure reconnect from the last complete event', async ({
+  page,
+}) => {
+  let live = 0
+  let fallback = 0
+  const urls: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/tree')) fallback++
+  })
+  await page.route('**/api/live*', (route) => {
+    ++live
+    urls.push(new URL(route.request().url()).search)
+    if (live > 2) return route.continue()
+    const events = [
+      'event: session\ndata: {"me":"guest"}',
+      'data: ' + JSON.stringify({ devices: [], removed: [], version: live * 10 }),
+      'event: beat\ndata: 1',
+    ]
+    if (live === 1) events.push('event: renew\ndata: 1')
+    return route.fulfill({ contentType: 'text/event-stream', body: events.join('\n\n') + '\n\n' })
+  })
+  await start(page)
+  await expect.poll(() => live).toBe(3)
+  await expect(page.locator('.tree-scene')).toHaveAttribute('data-connection', 'live')
+  expect(urls).toEqual(['', '?after=10', '?after=20'])
+  expect(fallback).toBe(0)
+})
+
 test('4,000 gifts share a single navigable tree, including the oldest configuration', async ({ page: p }) => {
   const devices: Device[] = Array.from({ length: 4000 }, (_, i) => ({
     id: 'gift-' + i,
@@ -175,4 +203,13 @@ test('4,000 gifts share a single navigable tree, including the oldest configurat
   expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([])
   await button(p, 'Back to home').click()
   await expect(button(p, 'Explore tree')).toBeVisible()
+  if (p.viewportSize()!.width > 1000) {
+    await p.setViewportSize({ width: 3840, height: 2160 })
+    await button(p, 'All tech').click()
+    await p.getByRole('searchbox').fill('32GB')
+    await p.locator('.gallery-item').click()
+    await button(p, 'Show on tree').click()
+    await expect(selected).toBeInViewport()
+    await expect(scene).toHaveAttribute('data-crowded', 'false')
+  }
 })

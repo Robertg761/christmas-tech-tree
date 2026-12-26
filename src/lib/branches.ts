@@ -111,8 +111,13 @@ export type Camera = Point & { scale: number }
 export function fit({ width, height }: Viewport) {
   return Math.min(width / 232, height / 288)
 }
+// Keep a close-up below the interaction limit even on a very wide display.
+// A fixed pixel size would leave hundreds of gifts on a 4K screen.
+export function detailSize(box: Viewport) {
+  return Math.max(111, Math.sqrt((box.width * box.height) / 68))
+}
 export function constrain(view: Camera, box: Viewport, count: number): Camera {
-  const scale = clamp(view.scale, fit(box), Math.max(fit(box) * 3, 174 / spacing(count)))
+  const scale = clamp(view.scale, fit(box), Math.max(fit(box) * 3, (1.6 * detailSize(box)) / spacing(count)))
   const bound = (v: number, mid: number, pixels: number) => {
     const space = Math.max(0, mid - pixels / (2 * scale))
     return clamp(v, mid - space, mid + space)

@@ -7,7 +7,17 @@ import {
   type MouseEvent,
   type KeyboardEvent,
 } from 'react'
-import { center, constrain, fit, spacing, unproject, zoomAt, type Camera, type Point } from '../lib/branches'
+import {
+  center,
+  constrain,
+  detailSize,
+  fit,
+  spacing,
+  unproject,
+  zoomAt,
+  type Camera,
+  type Point,
+} from '../lib/branches'
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const mid = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
@@ -62,7 +72,10 @@ export function useTreeMap(count: number, dismiss: () => void, blocked: boolean)
     update({
       x: p.x,
       y: p.y,
-      scale: Math.max(111 / size, Math.min(window.innerHeight, window.innerWidth) / 215),
+      scale: Math.max(
+        detailSize({ width: window.innerWidth, height: window.innerHeight }) / size,
+        Math.min(window.innerHeight, window.innerWidth) / 215,
+      ),
     })
   }
   function close() {

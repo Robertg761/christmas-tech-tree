@@ -50,7 +50,7 @@ export function TreeArt({ view, box, visible, count, interactive, raised, latest
     height = view.scale * 288
   useLayoutEffect(() => {
     const element = canvas.current!
-    const density = Math.min(2, devicePixelRatio || 1)
+    const density = Math.min(2, devicePixelRatio || 1, Math.sqrt(12_000_000 / (box.width * box.height)))
     const w = Math.round(box.width * density),
       h = Math.round(box.height * density)
     if (element.width !== w || element.height !== h) {

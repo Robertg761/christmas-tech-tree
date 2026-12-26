@@ -116,6 +116,7 @@ export function useCommunity() {
       const after = revision.current
       const stream = (source = new EventSource('/api/live' + (after === undefined ? '' : '?after=' + after)))
       let owner = ''
+      let healthy = false
       let partial: Update | undefined
       function heartbeat(timeout = 36_000) {
         clearTimeout(watch)
@@ -134,13 +135,16 @@ export function useCommunity() {
         }
       })
       stream.addEventListener('beat', () => {
-        if (stream === source) heartbeat()
+        if (stream !== source) return
+        healthy = !!owner && revision.current !== undefined
+        heartbeat()
       })
-      stream.addEventListener('renew', () => {
+      function reconnect() {
         if (stream !== source) return
         stop()
         timer = setTimeout(connect, 100 + Math.random() * 150)
-      })
+      }
+      stream.addEventListener('renew', reconnect)
       stream.onmessage = (e) => {
         if (stream !== source) return
         try {
@@ -161,7 +165,12 @@ export function useCommunity() {
         }
       }
       stream.onerror = () => {
-        if (stream === source) void fallback()
+        if (stream !== source) return
+        // Proxies sometimes close a healthy stream early. Resume using its
+        // cursor once before falling back to a second HTTP request. A failed
+        // connection with no heartbeat still gets the regular backoff.
+        if (healthy && navigator.onLine) reconnect()
+        else void fallback()
       }
     }
     retry.current = () => {
