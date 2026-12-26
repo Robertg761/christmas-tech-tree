@@ -15,13 +15,15 @@ A shared pixel-art Christmas tree for the tech people unwrapped. Pick a device o
 - **My tech** collects gifts posted from this browser. Share a device link or the collection link to give others viewing access.
 - **3D controls** include drag, pinch, wheel, arrow keys, plus and minus, Home to reset, and automatic rotation. Try folding the [iPhone Duo](https://christmas-tech-tree.vercel.app/#tech/example-phone) or inspecting the [MacBook Air](https://christmas-tech-tree.vercel.app/#tech/example-laptop). Decorative animation respects reduced motion.
 
+[Compare example gifts](https://christmas-tech-tree.vercel.app/#examples) to see the same MacBook Air with 16 GB and 32 GB of RAM, the MacBook Pro, the folding iPhone Duo, and three Switch models. This gallery is always available under **How it works**. It is separate from community posts.
+
 ## Model library
 
 The catalog includes 109 named product designs and 31 generic shapes. It covers a selection of popular gift categories. Related generations can share a body. Each original voxel model is a stylized interpretation. Some physical options, including laptop sizes, keyboard layouts, and console disc drives, change the artwork. Internal configuration comes from what the contributor types. The app never fills in guessed RAM or storage.
 
 To add a product, register a stable ID in `src/lib/products.ts`, add a drawing in `src/models/`, and wire it into `src/models/index.ts`. The tests check matching, rendering, folding, profile links, and the public editing boundary. Automatic matches also apply to previous submissions. A manual choice stays pinned across renames.
 
-The examples use reference details from Apple’s [iPhone Duo](https://www.apple.com/iphone-duo/specs/), [MacBook Air](https://www.apple.com/macbook-air/specs/), [Apple Watch Ultra 3](https://support.apple.com/en-us/125095), and [AirPods Max](https://www.apple.com/airpods-max/specs/) pages, along with [Nintendo](https://www.nintendo.com/us/gaming-systems/switch/tech-specs/), [PlayStation](https://www.playstation.com/en-us/accessories/dualsense-wireless-controller/), [Fujifilm](https://www.fujifilm-x.com/en-us/products/cameras/x100vi/specifications/), and [Keychron](https://www.keychron.com/products/keychron-k2-wireless-mechanical-keyboard). The site renders the artwork locally and never contacts those sites to identify a gift.
+The examples use reference details from Apple’s [iPhone Duo](https://www.apple.com/iphone-duo/specs/), [MacBook Air](https://www.apple.com/macbook-air/specs/), [MacBook Pro](https://www.apple.com/macbook-pro/specs/), [Apple Watch Ultra 3](https://support.apple.com/en-us/125095), and [AirPods Max](https://www.apple.com/airpods-max/specs/) pages, along with [Nintendo Switch](https://www.nintendo.com/us/gaming-systems/switch/tech-specs/), [Switch 2](https://www.nintendo.com/us/gaming-systems/switch-2/tech-specs/), [PlayStation](https://www.playstation.com/en-us/accessories/dualsense-wireless-controller/), [Fujifilm](https://www.fujifilm-x.com/en-us/products/cameras/x100vi/specifications/), and [Keychron](https://www.keychron.com/products/keychron-k2-wireless-mechanical-keyboard). The site renders the artwork locally and never contacts those sites to identify a gift.
 
 ## Run locally
 

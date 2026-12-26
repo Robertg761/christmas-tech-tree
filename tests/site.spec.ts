@@ -190,7 +190,7 @@ test('keep the search, category and list position while inspecting a selection',
 test('check key interactive views for accessibility violations', async ({ page: p }) => {
   await load(p)
   const problems: string[] = []
-  for (const route of ['', '#new', '#tech/example-headphones', '#all', '#help']) {
+  for (const route of ['', '#new', '#tech/example-headphones', '#all', '#help', '#examples']) {
     await p.goto('/' + route)
     if (route) await expect(p.getByRole('dialog')).toBeVisible()
     const { violations } = await new AxeBuilder({ page: p })
@@ -209,6 +209,69 @@ test('check key interactive views for accessibility violations', async ({ page: 
       )
   }
   expect(problems).toEqual([])
+})
+
+test('the example gallery compares matching Airs with a Pro without adding devices to the live tree', async ({
+  page: p,
+}) => {
+  const device = {
+    id: 'real-gift',
+    name: 'Local device',
+    kind: 'phone',
+    author: 'Local user',
+    owner: 'owner',
+    finish: 'blue',
+    specs: [],
+    note: '',
+    createdAt: 1,
+    updatedAt: 1,
+  }
+  await p.route('**/api/tree', (route) => route.fulfill({ json: { devices: [device], me: 'visitor' } }))
+  await load(p)
+  await button(p, 'How it works').click()
+  await button(p, 'Compare example gifts').click()
+  await expect(p).toHaveURL(/#examples$/)
+  const tiles = p.locator('.gallery-item')
+  await expect(tiles).toHaveCount(12)
+  await expect(tiles.nth(0)).toContainText('16 GB RAM')
+  await expect(tiles.nth(1)).toContainText('32 GB RAM')
+  const image = (n: number) =>
+    tiles
+      .nth(n)
+      .locator('canvas')
+      .evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  expect(await image(0)).toEqual(await image(1))
+  expect(await image(0)).not.toEqual(await image(2))
+  await tiles.nth(0).hover()
+  await expect(p.getByRole('tooltip')).toContainText('16 GB')
+  await tiles.nth(1).hover()
+  await expect(p.getByRole('tooltip')).toContainText('32 GB')
+  await p.getByRole('searchbox').fill('MacBook')
+  await expect(tiles).toHaveCount(3)
+  await tiles.first().click()
+  await expect(p.locator('.description dd').getByText('16 GB')).toBeVisible()
+  await button(p, 'Next device').click()
+  await expect(p.locator('.description dd').getByText('32 GB')).toBeVisible()
+  await button(p, 'Next device').click()
+  await expect(p.locator('.viewer canvas')).toHaveAttribute('data-model', 'mbPro')
+  await button(p, 'Next device').click()
+  await expect(p.locator('.description dd').getByText('16 GB')).toBeVisible()
+  await button(p, 'Back').click()
+  await expect(p.getByRole('searchbox')).toHaveValue('MacBook')
+  await p.reload()
+  await expect(p.getByRole('heading', { name: 'Example gifts' })).toBeVisible()
+  await button(p, 'Close').click()
+  await button(p, 'All tech').click()
+  await expect(tiles).toHaveCount(1)
+  await expect(tiles).toContainText('Local device')
+  // Following a direct link to the 16 GB Air should keep the gallery order,
+  // even when its 32 GB counterpart is already on the tree.
+  await p.goto('/#tech/example-air-16')
+  await expect(button(p, 'Back')).toHaveCount(0)
+  await button(p, 'Next device').click()
+  await expect(p.locator('.description dd').getByText('32 GB')).toBeVisible()
+  await button(p, 'Next device').click()
+  await expect(p.locator('.viewer canvas')).toHaveAttribute('data-model', 'mbPro')
 })
 
 test('iPhone Duo can fold and unfold, and custom nicknames keep the chosen model and opt-in profile links', async ({

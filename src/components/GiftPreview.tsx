@@ -51,12 +51,15 @@ function Preview({ anchor, device, peers, tipId }: PreviewProps) {
       let x = mx - w / 2,
         y = my - h / 2
       let edge
-      if (roomLeft || roomRight) {
+      // Keep neighbors in the same gallery row visible for comparison.
+      const roomAbove = box.top > pad + h + gap
+      const roomBelow = innerHeight - box.bottom > pad + h + gap
+      if ((roomLeft || roomRight) && (tree || (!roomAbove && !roomBelow))) {
         const left = roomLeft && (!roomRight || preferLeft)
         x = left ? box.left - w - gap : box.right + gap
         edge = left ? 'right' : 'left'
       } else {
-        const above = box.top > pad + h + gap || my > innerHeight / 2
+        const above = roomAbove || (!roomBelow && my > innerHeight / 2)
         y = above ? box.top - h - gap : box.bottom + gap
         edge = above ? 'bottom' : 'top'
       }

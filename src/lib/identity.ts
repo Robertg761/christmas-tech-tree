@@ -164,6 +164,7 @@ export function summarySpecs(device: GiftInput, peers: GiftInput[] = []) {
 export function shortSpec({ label, value }: Specification) {
   const key = fieldKey(label)
   if (key === 'ram') return /\bram\b/i.test(value) ? value : value + ' RAM'
+  if (key === 'chip') return value.replace(/^Apple (?=M\d)/i, '')
   if (key === 'storage') return /\b(?:ssd|storage|hdd)\b/i.test(value) ? value : value + ' storage'
   return value
 }

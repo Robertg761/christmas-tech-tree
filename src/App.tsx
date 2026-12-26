@@ -11,7 +11,7 @@ import { Inspector } from './components/Inspector'
 import { useCommunity } from './lib/community'
 import { useNavigation, type Route } from './lib/navigation'
 import { matches } from './lib/filters'
-import { examples } from './lib/examples'
+import { exampleGallery } from './lib/examples'
 import type { Device } from './lib/devices'
 import './panels.css'
 
@@ -30,7 +30,8 @@ export function App() {
   const { route, back, navigate, close, gallery, filters } = useNavigation()
   const { me, devices, loading, error, save, refresh, remove } = useCommunity()
   const [view, id] = route.split('/')
-  const selected = devices.find((d) => d.id === id) || examples.find((d) => d.id === id)
+  const selected = devices.find((d) => d.id === id) || exampleGallery.find((d) => d.id === id)
+  const examplesOnly = view === 'examples'
   const mine = view === 'mine' || (view === 'person' && id === me)
   const owner = mine ? me || undefined : view === 'person' ? id : undefined
   const safePage = Math.min(page, Math.max(0, Math.ceil(devices.length / pageSize) - 1))
@@ -98,7 +99,11 @@ export function App() {
     let devicesToShow = treeItems
     if (collection) devicesToShow = devices.filter((d) => d.owner === collection)
     else if (back === 'all' && devices.length) devicesToShow = devices
-    if (selected.example && !devicesToShow.some((d) => d.id === selected.id)) devicesToShow = examples
+    if (
+      selected.example &&
+      (back === undefined || back === 'examples' || !devicesToShow.some((d) => d.id === selected.id))
+    )
+      devicesToShow = exampleGallery
     devicesToShow = matches(devicesToShow, filters)
     const i = devicesToShow.findIndex((d) => d.id === selected.id)
     const n = devicesToShow.length
@@ -124,24 +129,25 @@ export function App() {
         }}
       />
     )
-  } else if (view === 'all' || view === 'mine' || view === 'person') {
+  } else if (examplesOnly || view === 'all' || view === 'mine' || view === 'person') {
     modal = (
       <Gallery
         key={route}
         mine={mine}
         initial={gallery}
-        devices={devices}
+        examplesOnly={examplesOnly}
+        devices={examplesOnly ? exampleGallery : devices}
         owner={owner}
         close={close}
-        error={error}
+        error={examplesOnly ? '' : error}
         refresh={refresh}
-        loading={loading}
+        loading={!examplesOnly && loading}
         back={goBack}
         select={inspect}
         add={add}
       />
     )
-  } else if (view === 'help') modal = <Help close={close} add={add} />
+  } else if (view === 'help') modal = <Help close={close} add={add} compare={() => open('examples')} />
   else if (route)
     modal = (
       <Panel label="On the tree" variant="small-panel" onClose={close}>

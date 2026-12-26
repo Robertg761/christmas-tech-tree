@@ -758,6 +758,20 @@ dd {
   color: var(--body);
   font-size: 15px;
 }
+.compare-link {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 34px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--gold);
+}
+.compare-link:hover {
+  color: var(--cream);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .source-link {
   font-weight: 600;
   font-size: 14px;
@@ -1274,6 +1288,15 @@ dd {
   }
 }
 
+.gallery:not(.model-picker) .gallery-item strong,
+.gallery-item > span.at-glance:not(.miniature) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .gallery-item > span.at-glance:not(.miniature) {
   color: #ffdf86;
   font-weight: 550;

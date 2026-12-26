@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import type { GalleryPosition, Filters } from './filters'
 
 export type Route =
-  '' | 'all' | 'mine' | 'new' | 'help' | `tech/${string}` | `person/${string}` | `edit/${string}`
+  '' | 'all' | 'mine' | 'new' | 'help' | 'examples' | `tech/${string}` | `person/${string}` | `edit/${string}`
 function current(): Route {
   const hash = window.location.hash.slice(1)
-  if (['all', 'mine', 'new', 'help'].includes(hash) || /^(tech|person|edit)\/[a-z0-9-]+$/.test(hash))
+  if (
+    ['all', 'mine', 'new', 'help', 'examples'].includes(hash) ||
+    /^(tech|person|edit)\/[a-z0-9-]+$/.test(hash)
+  )
     return hash as Route
   return ''
 }
@@ -17,7 +20,8 @@ export function rememberGallery(position: GalleryPosition) {
 
 export function useNavigation() {
   const [route, setRoute] = useState(current)
-  const back = (history.state?.back ?? '') as Route
+  // An empty route means the visitor clicked the tree. A direct link has no previous route.
+  const back = history.state?.back as Route | undefined
   const gallery = history.state?.gallery as GalleryPosition | undefined
   const filters = history.state?.filters as Filters | undefined
   useEffect(() => {
@@ -39,7 +43,7 @@ export function useNavigation() {
           ? history.state?.filters
           : history.state?.gallery
         : undefined
-      if (replace) history.replaceState({ back: history.state?.back || '', filters }, '', url)
+      if (replace) history.replaceState({ back: history.state?.back, filters }, '', url)
       else history.pushState({ back: current(), filters }, '', url)
     }
     setRoute(next)

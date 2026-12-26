@@ -2,7 +2,7 @@ import { AddButton, Panel } from './Panel'
 import { Icon } from './Icon'
 import { Sprite } from './DeviceArt'
 
-export function Help({ close, add }: { close: () => void; add: () => void }) {
+export function Help({ close, add, compare }: { close: () => void; add: () => void; compare: () => void }) {
   return (
     <Panel label="How it works" onClose={close} variant="help small-panel">
       <div className="panel-body">
@@ -28,6 +28,9 @@ export function Help({ close, add }: { close: () => void; add: () => void }) {
               Hover or press and hold for specs. Open a gift to rotate, zoom or fold it. Select the owner’s
               name to see their collection. Example gifts fill empty spots.
             </p>
+            <button type="button" className="compare-link" onClick={compare}>
+              Compare example gifts <Icon name="next" size={13} />
+            </button>
           </div>
         </section>
         <section>

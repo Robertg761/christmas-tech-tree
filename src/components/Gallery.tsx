@@ -14,6 +14,7 @@ type Props = {
   initial?: GalleryPosition
   devices: Device[]
   mine: boolean
+  examplesOnly: boolean
   owner?: string
   loading: boolean
   error: string
@@ -27,6 +28,7 @@ export function Gallery({
   initial,
   devices,
   mine,
+  examplesOnly,
   owner,
   loading,
   error,
@@ -52,13 +54,15 @@ export function Gallery({
     rememberGallery({ q, kind, limit, top: body.current?.scrollTop || 0, focused })
   }
   const collection = owner ? devices.filter((d) => d.owner === owner) : mine ? [] : devices
-  const label = mine
-    ? 'My tech'
-    : !owner
-      ? 'All tech'
-      : collection[0]?.author && collection[0].author !== 'Anonymous'
-        ? collection[0].author + '’s tech'
-        : 'Shared tech'
+  const label = examplesOnly
+    ? 'Example gifts'
+    : mine
+      ? 'My tech'
+      : !owner
+        ? 'All tech'
+        : collection[0]?.author && collection[0].author !== 'Anonymous'
+          ? collection[0].author + '’s tech'
+          : 'Shared tech'
   const list = owner || mine || collection.length ? collection : examples
   const filtered = matches(list, { q, kind })
   const { preview, events } = useGiftPreview(filtered.slice(0, limit))
@@ -133,6 +137,12 @@ export function Gallery({
           </div>
         ) : (
           <>
+            {examplesOnly && (
+              <p className="example-note">
+                <span className="mouse-tip">Hover over a gift for specs.</span>
+                <span className="touch-tip">Press and hold a gift for specs.</span> Open it to explore in 3D.
+              </p>
+            )}
             {list === examples && (
               <p className="example-note">These are example gifts. Be the first to add your tech!</p>
             )}
@@ -157,7 +167,9 @@ export function Gallery({
                       </span>
                       <strong>{d.name}</strong>
                       {summary && <span className="at-glance">{summary}</span>}
-                      <span>{d.example ? 'Example' : mine ? deviceTypes[d.kind] : d.author}</span>
+                      {!examplesOnly && (
+                        <span>{d.example ? 'Example' : mine ? deviceTypes[d.kind] : d.author}</span>
+                      )}
                     </button>
                   )
                 })}
@@ -188,7 +200,9 @@ export function Gallery({
       {preview}
       {(list.length > 0 || !mine) && (
         <div className="panel-foot">
-          {owner && collection.length ? (
+          {examplesOnly ? (
+            <CopyLink to="examples" />
+          ) : owner && collection.length ? (
             <CopyLink to={`person/${owner}`} />
           ) : (
             <span className="dim">
