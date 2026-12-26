@@ -8,6 +8,7 @@ import {
   kinds,
   limits,
   suggestedSpecs,
+  suggestFinish,
   type GiftInput,
   type Device,
   type Kind,
@@ -36,7 +37,8 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
   const [note, setNote] = useState(previous?.note || '')
   const [selected, setSelected] = useState<Kind | undefined>(previous?.kind)
   const kind = selected || detectKind(name) || 'other'
-  const [finish, setFinish] = useState<Finish>(previous?.finish || 'red')
+  const [chosenFinish, setFinish] = useState<Finish | undefined>(previous?.finish)
+  const finish = chosenFinish ?? suggestFinish(name, kind)
   const [open, setOpen] = useState(Boolean(previous?.specs.length || previous?.note))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

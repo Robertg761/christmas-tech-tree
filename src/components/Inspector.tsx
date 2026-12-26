@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Trash2, ArrowUpRight } from 'lucide-react'
+import { Pencil, Trash2, ArrowUpRight, TreePine } from 'lucide-react'
 import { deviceTypes, finishes, type Device } from '../lib/devices'
 import { AddButton, CopyLink, Panel } from './Panel'
 import { ModelViewer } from './DeviceArt'
@@ -14,10 +14,23 @@ type Props = {
   next?: (delta: number) => void
   edit: () => void
   author: () => void
+  locate: () => void
   add: () => void
   remove: () => Promise<void>
 }
-export function Inspector({ device, mine, recent, close, back, next, edit, author, add, remove }: Props) {
+export function Inspector({
+  device,
+  mine,
+  recent,
+  close,
+  back,
+  next,
+  edit,
+  author,
+  locate,
+  add,
+  remove,
+}: Props) {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
@@ -71,14 +84,20 @@ export function Inspector({ device, mine, recent, close, back, next, edit, autho
           </div>
           <h3>{device.name}</h3>
           {!device.example && (
-            <button type="button" onClick={author} className="author">
-              <Icon name="user" size={16} />
-              <span>
-                {device.author}
-                {mine ? ' (you)' : ''}
-              </span>
-              <ArrowUpRight size={16} />
-            </button>
+            <div className="byline">
+              <button type="button" onClick={author} className="author">
+                <Icon name="user" size={16} />
+                <span>
+                  {device.author}
+                  {mine ? ' (you)' : ''}
+                </span>
+                <ArrowUpRight size={16} />
+              </button>
+              <button type="button" className="locate" onClick={locate}>
+                <TreePine size={16} />
+                Show on tree
+              </button>
+            </div>
           )}
           {device.note && <p className="note">{device.note}</p>}
           {device.specs.length > 0 ? (

@@ -63,7 +63,9 @@ export function AddButton({ onClick, label = 'Add my tech' }: { onClick: () => v
   )
 }
 
-export function CopyLink({ to, label = 'Copy link' }: { to: Route; label?: string }) {
+export function CopyLink({ to }: { to: Route }) {
+  const collection = to.startsWith('person/')
+  const label = collection ? 'Share collection' : 'Copy link'
   const [copied, setCopied] = useState(false)
   const [fallback, setFallback] = useState(false)
   const link = location.origin + location.pathname + '#' + to
@@ -86,7 +88,8 @@ export function CopyLink({ to, label = 'Copy link' }: { to: Route; label?: strin
   return (
     <button
       type="button"
-      className="secondary"
+      className="secondary copy-link"
+      aria-label={copied ? 'Copied!' : label}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(link)
@@ -97,7 +100,17 @@ export function CopyLink({ to, label = 'Copy link' }: { to: Route; label?: strin
       }}
     >
       {copied ? <Check size={17} /> : <Link2 size={17} />}
-      <span aria-live="polite">{copied ? 'Copied!' : label}</span>
+      <span aria-live="polite">
+        {copied ? (
+          'Copied!'
+        ) : collection ? (
+          <>
+            Share<span className="copy-context"> collection</span>
+          </>
+        ) : (
+          label
+        )}
+      </span>
     </button>
   )
 }

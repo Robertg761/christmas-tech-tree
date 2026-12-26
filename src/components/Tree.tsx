@@ -6,11 +6,12 @@ import { Icon } from './Icon'
 
 type Props = {
   devices: Device[]
+  highlight: string
   page: number
   onPage: (p: number) => void
   onSelect: (item: Device) => void
 }
-export function Tree({ devices, page, onPage, onSelect }: Props) {
+export function Tree({ devices, page, onPage, onSelect, highlight }: Props) {
   const pages = Math.max(1, Math.ceil(devices.length / pageSize))
   const gifts = branches(devices, page)
   return (
@@ -39,7 +40,7 @@ export function Tree({ devices, page, onPage, onSelect }: Props) {
           const [x, y, w] = hooks[i]
           return (
             <button
-              className="ornament"
+              className={item.id === highlight ? 'ornament highlighted' : 'ornament'}
               key={item.id}
               style={
                 {

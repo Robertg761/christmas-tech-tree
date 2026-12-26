@@ -10,6 +10,7 @@ import { ShareForm } from './components/ShareForm'
 import { Inspector } from './components/Inspector'
 import { useCommunity } from './lib/community'
 import { useNavigation, type Route } from './lib/navigation'
+import { matches } from './lib/filters'
 import { examples } from './lib/examples'
 import type { Device } from './lib/devices'
 import './panels.css'
@@ -24,8 +25,9 @@ function loadSnow() {
 export function App() {
   const [snow, setSnow] = useState(loadSnow)
   const [page, setPage] = useState(0)
+  const [highlight, setHighlight] = useState('')
   const [notice, setNotice] = useState('')
-  const { route, back, navigate, close } = useNavigation()
+  const { route, back, navigate, close, gallery, filters } = useNavigation()
   const { me, devices, loading, error, save, refresh, remove } = useCommunity()
   const [view, id] = route.split('/')
   const selected = devices.find((d) => d.id === id) || examples.find((d) => d.id === id)
@@ -37,10 +39,27 @@ export function App() {
     setNotice('')
     navigate(next, replace)
   }
+  const locate = (d: Device) => {
+    const index = devices.findIndex((item) => item.id === d.id)
+    if (index !== -1) {
+      setPage(Math.floor(index / pageSize))
+      setHighlight(d.id)
+    }
+    close()
+  }
   const add = () => open('new')
   const inspect = (item: Device) => open(`tech/${item.id}`)
   const own = selected?.owner === me
 
+  useEffect(() => {
+    if (route) {
+      setHighlight('')
+      return
+    }
+    if (!highlight) return
+    const timer = setTimeout(() => setHighlight(''), 3900)
+    return () => clearTimeout(timer)
+  }, [route, highlight])
   useEffect(() => {
     if (!route) setNotice('')
     document.title =
@@ -68,7 +87,8 @@ export function App() {
           const item = await save(details, key, previous)
           if (!previous) setPage(0)
           setNotice(previous ? 'Changes saved!' : 'Added to the tree!')
-          navigate(`tech/${item.id}`, true)
+          if (previous && back === `tech/${item.id}`) history.back()
+          else navigate(`tech/${item.id}`, true)
         }}
       />
     )
@@ -79,6 +99,7 @@ export function App() {
     if (collection) devicesToShow = devices.filter((d) => d.owner === collection)
     else if (back === 'all' && devices.length) devicesToShow = devices
     if (selected.example && !devicesToShow.some((d) => d.id === selected.id)) devicesToShow = examples
+    devicesToShow = matches(devicesToShow, filters)
     const i = devicesToShow.findIndex((d) => d.id === selected.id)
     const n = devicesToShow.length
     modal = (
@@ -86,8 +107,9 @@ export function App() {
         key={selected.id}
         device={selected}
         mine={own}
-        close={close}
+        close={notice ? () => locate(selected) : close}
         back={goBack}
+        locate={() => locate(selected)}
         recent={notice}
         author={() => open(own ? 'mine' : `person/${selected.owner}`)}
         next={
@@ -97,7 +119,8 @@ export function App() {
         add={add}
         remove={async () => {
           await remove(selected)
-          open('mine', true)
+          if (back === 'mine') history.back()
+          else open('mine', true)
         }}
       />
     )
@@ -106,6 +129,7 @@ export function App() {
       <Gallery
         key={route}
         mine={mine}
+        initial={gallery}
         devices={devices}
         owner={owner}
         close={close}
@@ -204,7 +228,7 @@ export function App() {
         <p>Share the tech you got for Christmas and explore what everyone else unwrapped.</p>
         <AddButton onClick={add} />
       </div>
-      <Tree devices={devices} page={safePage} onPage={setPage} onSelect={inspect} />
+      <Tree highlight={highlight} devices={devices} page={safePage} onPage={setPage} onSelect={inspect} />
       {error && !route && (
         <div className="offline" role="alert">
           Can’t load shared tech. <button onClick={refresh}>Retry</button>

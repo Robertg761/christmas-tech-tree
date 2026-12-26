@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
-import { kinds, detectKind } from '../src/lib/devices'
+import { kinds, detectKind, suggestFinish } from '../src/lib/devices'
 import { model, angle } from '../src/models'
 import { renderer } from '../src/models/renderer'
 
@@ -41,6 +41,23 @@ test('the suggested 3D model follows the device name', () => {
     ['MacBook Pro', 'laptop'],
     ['Echo Dot', 'speaker'],
     ['Galaxy Tab S11', 'tablet'],
+    ['Xbox wireless headset', 'headphones'],
+    ['Gaming PC with RTX 5080', 'desktop'],
+    ['Mac mini M4', 'minipc'],
+    ['AMD Ryzen 7 9800X3D', 'cpu'],
+    ['2 TB Samsung 990 PRO', 'ssd'],
+    ['32GB DDR5 kit', 'ram'],
+    ['Bambu Lab A1 mini', 'printer'],
+    ['Nintendo Switch Pro controller', 'controller'],
   ])
     assert.equal(detectKind(name), kind, name)
+})
+
+test('a named finish takes precedence over the suggested device color', () => {
+  assert.equal(suggestFinish('Rose gold iPad', 'tablet'), 'pink')
+  assert.equal(suggestFinish('Steam Deck OLED', 'handheld'), 'graphite')
+  assert.equal(suggestFinish('Nintendo Switch 2', 'handheld'), 'ice')
+  assert.equal(suggestFinish('White Nintendo Switch', 'handheld'), 'pearl')
+  assert.equal(suggestFinish('Redmi Note 14', 'phone'), 'blue')
+  assert.equal(suggestFinish('Midnight Macbook Air', 'laptop'), 'graphite')
 })

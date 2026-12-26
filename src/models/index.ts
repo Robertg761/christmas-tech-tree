@@ -3,6 +3,7 @@ import { paint, type Painter } from './paint'
 import type { Finish, Kind } from '../lib/devices'
 import { desktop, display, gpu, keyboard, laptop, mobile, mouse } from './computers'
 import { controller, consoleModel, drone, handheld, other, vr } from './gaming'
+import { minipc, cpu, ram, ssd, printer } from './hardware'
 import { camera, earbuds, headphones, microphone, speaker, watch } from './accessories'
 
 const build: Record<Kind, (p: Painter) => void> = {
@@ -15,6 +16,11 @@ const build: Record<Kind, (p: Painter) => void> = {
   keyboard,
   mouse,
   gpu,
+  minipc,
+  cpu,
+  ram,
+  ssd,
+  printer,
   console: consoleModel,
   handheld,
   controller,
@@ -53,6 +59,11 @@ const orientation: Partial<Record<Kind, [number, number, number]>> = {
   desktop: [0.74, 0.3, 0],
   console: [-0.61, 0.27, 0],
   drone: [-0.45, 0.59, 0],
+  minipc: [0.58, 0.45, 0.02],
+  cpu: [-0.55, 0.48, 0.39],
+  ram: [0.28, 0.37, -0.24],
+  ssd: [-0.25, 0.45, 0.4],
+  printer: [-0.5, 0.29, 0],
   gpu: [0.3, 0.32, -0.18],
   tablet: [0.46, 0.18, -0.15],
 }

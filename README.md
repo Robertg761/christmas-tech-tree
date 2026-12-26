@@ -8,7 +8,7 @@ A shared pixel-art Christmas tree for the tech people unwrapped. Pick a device o
 
 ## Using the tree
 
-- **Add my tech** takes a device name. The name suggests a model, and you can choose any of 21 shapes and 12 colors. A display name, a note, and up to 32 specifications are optional.
+- **Add my tech** takes a device name. The name suggests a model and color. You can choose any of 26 shapes and 12 colors. A display name, a note, and up to 32 specifications are optional.
 - **All tech** searches by name, contributor, device type, and spec. The tree displays eight gifts per branch. Example gifts fill unoccupied spots on the first branch.
 - **My tech** collects the gifts posted from this browser. Use a device's link or the collection link to share it. Public links only give visitors viewing access.
 - **3D controls** include drag, pinch, wheel, arrow keys, plus and minus, Home to reset, and automatic rotation. Snow can be switched off. Decorative animation respects reduced motion.

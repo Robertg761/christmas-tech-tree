@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { deviceTypes, kinds, type Device } from '../lib/devices'
+import { matches, type GalleryPosition } from '../lib/filters'
+import { rememberGallery } from '../lib/navigation'
 import { examples } from '../lib/examples'
 import { AddButton, CopyLink, Panel } from './Panel'
 import { Sprite } from './DeviceArt'
 import { Icon } from './Icon'
 
 type Props = {
+  initial?: GalleryPosition
   devices: Device[]
   mine: boolean
   owner?: string
@@ -18,10 +21,34 @@ type Props = {
   select: (d: Device) => void
   add: () => void
 }
-export function Gallery({ devices, mine, owner, loading, error, refresh, close, back, select, add }: Props) {
-  const [q, setQ] = useState('')
-  const [kind, setKind] = useState('all')
-  const [limit, setLimit] = useState(24)
+export function Gallery({
+  initial,
+  devices,
+  mine,
+  owner,
+  loading,
+  error,
+  refresh,
+  close,
+  back,
+  select,
+  add,
+}: Props) {
+  const [q, setQ] = useState(initial?.q || '')
+  const [kind, setKind] = useState(initial?.kind || 'all')
+  const [limit, setLimit] = useState(initial?.limit || 24)
+  const body = useRef<HTMLDivElement>(null)
+  const focus = useRef<HTMLButtonElement>(null)
+  const restored = useRef(false)
+  useLayoutEffect(() => {
+    if (loading || !initial || restored.current || !body.current) return
+    restored.current = true
+    focus.current?.focus({ preventScroll: true })
+    body.current.scrollTop = initial.top
+  }, [loading, initial])
+  function remember(focused?: string) {
+    rememberGallery({ q, kind, limit, top: body.current?.scrollTop || 0, focused })
+  }
   const collection = owner ? devices.filter((d) => d.owner === owner) : mine ? [] : devices
   const label = mine
     ? 'My tech'
@@ -31,16 +58,7 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
         ? collection[0].author + '’s tech'
         : 'Shared tech'
   const list = owner || mine || collection.length ? collection : examples
-  const needle = q.trim().toLowerCase()
-  const filtered = list.filter(
-    (d) =>
-      (kind === 'all' || d.kind === kind) &&
-      (!needle ||
-        [d.name, d.author, deviceTypes[d.kind], ...d.specs.flatMap((s) => [s.label, s.value])]
-          .join(' ')
-          .toLowerCase()
-          .includes(needle)),
-  )
+  const filtered = matches(list, { q, kind })
   const categories = kinds.filter((k) => list.some((d) => d.kind === k))
   return (
     <Panel label={label} variant="gallery" onClose={close} onBack={back}>
@@ -51,7 +69,8 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
             <input
               aria-label="Search tech"
               type="search"
-              placeholder="Search devices, names or specs"
+              placeholder="Search tech"
+              title="Search devices, names or specs"
               value={q}
               onChange={(e) => {
                 setQ(e.target.value)
@@ -79,7 +98,7 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
           </div>
         </div>
       )}
-      <div className="panel-body gallery-body" key={kind + q}>
+      <div className="panel-body gallery-body" key={kind + q} ref={body}>
         {error ? (
           <div className="empty-state">
             <p>{error}</p>
@@ -100,7 +119,14 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
                 ? 'Add your Christmas tech to the tree. Your gifts will show up here in this browser.'
                 : 'This collection is empty.'}
             </p>
-            {mine && <AddButton onClick={add} />}
+            {mine && (
+              <AddButton
+                onClick={() => {
+                  remember()
+                  add()
+                }}
+              />
+            )}
           </div>
         ) : (
           <>
@@ -110,7 +136,16 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
             {filtered.length ? (
               <div className="gallery-grid">
                 {filtered.slice(0, limit).map((d) => (
-                  <button type="button" key={d.id} className="gallery-item" onClick={() => select(d)}>
+                  <button
+                    type="button"
+                    key={d.id}
+                    className="gallery-item"
+                    ref={initial?.focused === d.id ? focus : undefined}
+                    onClick={() => {
+                      remember(d.id)
+                      select(d)
+                    }}
+                  >
                     <span className="miniature">
                       <Sprite device={d} interactive />
                     </span>
@@ -145,7 +180,7 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
       {(list.length > 0 || !mine) && (
         <div className="panel-foot">
           {owner && collection.length ? (
-            <CopyLink to={`person/${owner}`} label="Share collection" />
+            <CopyLink to={`person/${owner}`} />
           ) : (
             <span className="dim">
               {collection.length === 0
@@ -153,7 +188,12 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
                 : collection.length + (collection.length === 1 ? ' device' : ' devices')}
             </span>
           )}
-          <AddButton onClick={add} />
+          <AddButton
+            onClick={() => {
+              remember()
+              add()
+            }}
+          />
         </div>
       )}
     </Panel>

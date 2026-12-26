@@ -1037,3 +1037,67 @@ dd {
     font-size: 30px;
   }
 }
+
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  gap: 3px 12px;
+}
+.byline .author {
+  margin-top: 0;
+}
+.locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #bdd5fc;
+  min-height: 32px;
+}
+.locate:hover {
+  color: white;
+  text-decoration: underline;
+}
+@media (max-width: 440px) {
+  .copy-context {
+    display: none;
+  }
+  .copy-fallback {
+    min-width: 0;
+    flex: 1;
+  }
+  .filters .select-wrap {
+    min-width: 124px;
+  }
+  .gallery .panel-foot .primary {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .inspector .panel-foot .copy-link svg {
+    display: none;
+  }
+  .inspector .panel-foot .copy-link {
+    padding-inline: 6px;
+  }
+  .panel-foot .secondary {
+    font-size: 13px;
+  }
+  .panel-foot .cycle,
+  .panel-foot .owner-buttons {
+    gap: 4px;
+  }
+  .panel-foot .tool {
+    width: 33px;
+  }
+  .inspector .panel-head h2 {
+    font-size: 27px;
+  }
+  .panel .copy-link:has(.copy-context) {
+    min-width: 80px;
+  }
+}

@@ -19,7 +19,11 @@ test('share, reload, visit the public profile, edit, remove', async ({ page: p, 
   await p.getByRole('dialog').getByText('Add my tech').click()
   await p.getByPlaceholder('e.g. Steam Deck OLED').fill('Luna’s Steam Deck OLED')
   await expect(p.getByLabel('3D model', { exact: true })).toHaveValue('handheld')
+  await expect(p.getByRole('radio', { name: 'Graphite' })).toBeChecked()
   await p.getByRole('radio', { name: 'Sky' }).check()
+  await p.getByPlaceholder('e.g. Steam Deck OLED').fill('Luna’s Steam Deck')
+  await expect(p.getByRole('radio', { name: 'Sky' })).toBeChecked()
+  await p.getByPlaceholder('e.g. Steam Deck OLED').fill('Luna’s Steam Deck OLED')
   await p.getByPlaceholder('Anonymous').fill('Luna')
   await p.getByRole('button', { name: /Specs & note/ }).click()
   await button(p, 'Storage').click()
@@ -60,6 +64,11 @@ test('share, reload, visit the public profile, edit, remove', async ({ page: p, 
     await button(other, 'All tech').click()
     await other.getByRole('searchbox').fill('1 TB')
     await expect(other.locator('.gallery-item')).toHaveCount(1)
+    await other.locator('.gallery-item').click()
+    await expect(button(other, 'Next device')).toHaveCount(0)
+    await button(other, 'Back').click()
+    await expect(other.getByRole('searchbox')).toHaveValue('1 TB')
+    await expect(other.locator('.gallery-item')).toBeFocused()
   } finally {
     await other.close()
   }
@@ -125,10 +134,57 @@ test('older gifts remain reachable as the tree grows', async ({ page: p }) => {
     await expect(button(p, 'Inspect Gift 0')).toBeVisible()
     await button(p, 'All tech').click()
     await expect(p.locator('.gallery-item')).toHaveCount(9)
+    await p.locator('.gallery-item').first().click()
+    await button(p, 'Show on tree').click()
+    await expect(p.locator('.highlighted')).toHaveAccessibleName('Inspect Gift 8')
+    await expect(p.getByText('Branch 1 of 2')).toBeVisible()
+    await p.setViewportSize({ width: 320, height: 568 })
+    await button(p, 'My tech').click()
+    await expect(p.locator('.gallery-item')).toHaveCount(9)
+    const fits = () => p.locator('.panel-foot').evaluate((el) => el.scrollWidth <= el.clientWidth)
+    expect(await fits()).toBe(true)
+    await p.locator('.gallery-item').first().click()
+    expect(await fits()).toBe(true)
   } finally {
     for (const device of devices)
       await p.request.delete('/api/tree', { data: { id: device.id, updatedAt: device.updatedAt } })
   }
+})
+
+test('keep the search, category and list position while inspecting a selection', async ({ page: p }) => {
+  await load(p)
+  const devices = Array.from({ length: 31 }, (_, index) => ({
+    id: 'g-' + index,
+    name: 'North ' + index,
+    author: 'Noel',
+    owner: 'a',
+    specs: [],
+    note: '',
+    kind: index % 3 === 0 ? 'camera' : 'laptop',
+    finish: 'silver',
+    createdAt: index,
+    updatedAt: index,
+  }))
+  await p.route('**/api/tree', (route) => route.fulfill({ json: { devices, me: 'other' } }))
+  await p.reload()
+  await button(p, 'All tech').click()
+  await p.getByRole('searchbox').fill('noel')
+  await button(p, 'Show more').click()
+  await p.locator('.gallery-item').last().click()
+  await button(p, 'Back').click()
+  await expect(p.locator('.gallery-item')).toHaveCount(31)
+  const position = () => p.locator('.gallery-body').evaluate((el) => el.scrollTop)
+  expect(await position()).toBeGreaterThan(0)
+  await p.getByLabel('Device type').selectOption('camera')
+  await expect(p.locator('.gallery-item')).toHaveCount(11)
+  await p.locator('.gallery-item').last().click()
+  await button(p, 'Next device').click()
+  await expect(p.locator('h3')).toHaveText('North 0')
+  await button(p, 'Next device').click()
+  await expect(p.locator('h3')).toHaveText('North 3')
+  await button(p, 'Back').click()
+  await expect(p.getByLabel('Device type')).toHaveValue('camera')
+  await expect(p.getByRole('searchbox')).toHaveValue('noel')
 })
 
 test('check key interactive views for accessibility violations', async ({ page: p }) => {

@@ -7,6 +7,7 @@ export const deviceTypes = {
   console: 'Game console',
   controller: 'Controller',
   desktop: 'Desktop PC',
+  minipc: 'Mini PC',
   keyboard: 'Keyboard',
   mouse: 'Mouse',
   display: 'Monitor or TV',
@@ -16,6 +17,10 @@ export const deviceTypes = {
   speaker: 'Speaker',
   vr: 'VR headset',
   gpu: 'Graphics card',
+  cpu: 'Processor',
+  ram: 'RAM',
+  ssd: 'SSD',
+  printer: '3D printer',
   microphone: 'Microphone',
   drone: 'Drone',
   ereader: 'E-reader',
@@ -59,33 +64,97 @@ export type Device = GiftInput & {
 }
 export type TreeState = { devices: Device[]; me: string | null }
 
+// Check for specific peripherals and whole devices before brands and internal
+// components. A PS5 headset and a laptop with an RTX card have their own shapes.
 const aliases: Array<[Kind, RegExp]> = [
-  ['gpu', /rtx|gtx|geforce|radeon|gpu|graphics card/i],
-  ['controller', /controller|gamepad|dualsense|dualshock|joy[ -]?con/i],
-  ['handheld', /steam deck|rog ally|switch|legion go|handheld|game ?boy|retroid|psp|playstation portal|3ds/i],
-  ['console', /xbox|\bps[3456]|play ?station|nintendo|console|\bwii\b/i],
-  ['earbuds', /airpods(?! max)|earbuds|galaxy buds|ear[ -]?buds|pixel buds|buds pro|in[ -]?ear/i],
-  ['vr', /quest|\bvr\b|vision pro|vive|virtual reality/i],
+  ['controller', /controller|gamepad|dualsense|dualshock|joy[ -]?con|\b8bitdo\b/i],
+  ['earbuds', /airpods(?![ -]?max)|galaxy buds|ear[ -]?buds|pixel buds|buds pro|in[ -]?ear|wf-?1000/i],
+  ['vr', /quest|\bvr\b|vision pro|vive|virtual reality|psvr/i],
   [
     'headphones',
-    /head ?phones|headset|airpods max|beats|wh-?1000|bose qc|quietcomfort|sennheiser|beyerdynamic|sony xm/i,
+    /head ?phones|headset|airpods[ -]?max|beats|wh-?1000|bose qc|quietcomfort|sennheiser|beyerdynamic|sony xm|arctis/i,
   ],
+  ['printer', /3[ -]?d printer|bambu lab|prusa|creality|ender[- ]?\d|anycubic/i],
   ['watch', /watch|garmin|fitbit|whoop/i],
   ['speaker', /speaker|echo dot|homepod|jbl|sonos|soundbar/i],
   ['ereader', /kindle|kobo|e[ -]?reader|paperwhite|boox/i],
-  ['tablet', /ipad|tablet|\btab\b|surface pro|remarkable/i],
   ['mouse', /mouse|mx master|superlight|g502|deathadder|trackball/i],
-  ['keyboard', /keyboard|keychron|wooting|\bducky\b|gmmk/i],
+  ['keyboard', /keyboard|keychron|wooting|\bducky\b|gmmk|huntsman/i],
   ['drone', /drone|mavic|dji mini|quadcopter/i],
-  ['microphone', /\bmic\b|microphone|blue yeti|shure sm/i],
-  ['camera', /camera|fuji|gopro|canon|nikon|instax|polaroid|lumix|sony [aα]\d/i],
-  ['display', /display|monitor|\btv\b|television|ultra ?wide|oled tv/i],
-  ['laptop', /macbook|laptop|chromebook|thinkpad|zenbook|notebook|ideapad|dell xps|\bblade 1\d|legion [57]/i],
-  ['desktop', /\bpc\b|desktop|tower|imac|mac (studio|mini|pro)|computer/i],
+  ['microphone', /\bmic\b|microphone|blue yeti|shure sm|quadcast/i],
+  ['camera', /camera|fuji|gopro|canon|nikon|instax|polaroid|lumix|sony [aα]\d|webcam/i],
+  [
+    'handheld',
+    /steam deck|rog ally|\bswitch\b|legion go|handheld|game ?boy|retroid|psp|playstation portal|3ds/i,
+  ],
+  ['console', /xbox|\bps[3456]|play ?station|nintendo|console|\bwii\b/i],
+  ['tablet', /ipad|tablet|\btab\b|surface pro|remarkable/i],
+  [
+    'laptop',
+    /macbook|laptop|chromebook|thinkpad|zenbook|notebook|ideapad|dell xps|\bblade 1\d|legion [57]|zephyrus/i,
+  ],
+  ['display', /display|monitor|\btv\b|television|ultra ?wide|oled tv|imac/i],
+  ['minipc', /mini[ -]?pc|mac (mini|studio)|\bnuc\b|beelink/i],
+  ['desktop', /\bpc\b|desktop|tower|mac pro|computer/i],
+  ['gpu', /rtx|gtx|geforce|radeon|\bgpu\b|graphics card|arc [ab]\d/i],
+  ['cpu', /\bcpu\b|processor|ryzen|intel (core|i[3579])|[0-9]x3d/i],
+  ['ram', /\bram\b|ddr[3456]|memory kit|dimm/i],
+  ['ssd', /ssd|nvme|solid[ -]?state|samsung 9\d0 pro|\bm\.2\b/i],
   ['phone', /phone|galaxy|pixel|oneplus|android|xiaomi|redmi|samsung/i],
 ]
 export function detectKind(name: string): Kind | undefined {
   return aliases.find(([, match]) => match.test(name))?.[0]
+}
+
+const colors: Array<[Finish, RegExp]> = [
+  ['pink', /\b(rose( gold)?|pink|blush|coral)\b/i],
+  ['ice', /\b(sky( blue)?|ice( blue)?|cyan|aqua|teal|light blue)\b/i],
+  ['pearl', /\b(pearl|white|snow|starlight)\b/i],
+  ['graphite', /\b(graphite|black|midnight|space gr[ae]y|obsidian|charcoal)\b/i],
+  ['silver', /\b(silver|gr[ae]y|titanium)\b/i],
+  ['orange', /\b(tangerine|orange|peach)\b/i],
+  ['gold', /\b(honey|gold|yellow)\b/i],
+  ['violet', /\b(violet|purple|lilac|lavender)\b/i],
+  ['green', /\b(mint|sage|lime)\b/i],
+  ['forest', /\b(pine|forest|green)\b/i],
+  ['red', /\b(red|cherry|crimson)\b/i],
+  ['blue', /\b(blue|cobalt|navy)\b/i],
+]
+const defaults: Record<Kind, Finish> = {
+  phone: 'blue',
+  laptop: 'silver',
+  desktop: 'graphite',
+  minipc: 'silver',
+  display: 'graphite',
+  headphones: 'graphite',
+  earbuds: 'pearl',
+  handheld: 'graphite',
+  console: 'pearl',
+  controller: 'pearl',
+  keyboard: 'violet',
+  mouse: 'pearl',
+  tablet: 'silver',
+  watch: 'orange',
+  camera: 'silver',
+  speaker: 'blue',
+  vr: 'pearl',
+  gpu: 'graphite',
+  cpu: 'silver',
+  ram: 'graphite',
+  ssd: 'graphite',
+  printer: 'orange',
+  microphone: 'graphite',
+  drone: 'silver',
+  ereader: 'forest',
+  other: 'red',
+}
+export function suggestFinish(name: string, kind: Kind): Finish {
+  const explicit = colors.find(([, match]) => match.test(name))
+  if (explicit) return explicit[0]
+  if (kind === 'handheld' && /\bswitch\b/i.test(name)) return 'ice'
+  if (kind === 'handheld' && /rog ally/i.test(name)) return 'pearl'
+  if (kind === 'console' && /xbox series x/i.test(name)) return 'graphite'
+  return defaults[kind]
 }
 
 const computer = ['Processor', 'Graphics', 'Memory', 'Storage']
@@ -96,6 +165,11 @@ export const suggestedSpecs: Record<Kind, string[]> = {
   tablet: portable,
   laptop: [...computer, 'Display', 'Battery life'],
   desktop: [...computer, 'Motherboard', 'Power supply', 'Case', 'Cooling'],
+  minipc: [...computer, 'Ports', 'Connectivity'],
+  cpu: ['Cores', 'Threads', 'Boost clock', 'Socket', 'Cache', 'Power'],
+  ram: ['Capacity', 'Type', 'Speed', 'Latency', 'Modules'],
+  ssd: ['Capacity', 'Interface', 'Form factor', 'Read speed', 'Write speed'],
+  printer: ['Print volume', 'Nozzle', 'Layer height', 'Material', 'Print speed'],
   handheld: [...portable, 'Graphics'],
   controller: ['Platform', 'Connectivity', 'Battery life'],
   console: ['Edition', 'Storage', 'Resolution', 'Accessories'],

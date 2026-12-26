@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { GalleryPosition, Filters } from './filters'
 
 export type Route =
   '' | 'all' | 'mine' | 'new' | 'help' | `tech/${string}` | `person/${string}` | `edit/${string}`
@@ -8,9 +9,17 @@ function current(): Route {
     return hash as Route
   return ''
 }
+// A search belongs to a particular visit to a collection. Browser history lets
+// nested profiles keep their own scroll positions without changing shared links.
+export function rememberGallery(position: GalleryPosition) {
+  history.replaceState({ ...history.state, gallery: position }, '')
+}
+
 export function useNavigation() {
   const [route, setRoute] = useState(current)
   const back = (history.state?.back ?? '') as Route
+  const gallery = history.state?.gallery as GalleryPosition | undefined
+  const filters = history.state?.filters as Filters | undefined
   useEffect(() => {
     const parse = () => setRoute(current())
     window.addEventListener('popstate', parse)
@@ -25,13 +34,18 @@ export function useNavigation() {
       history.replaceState(null, '', location.pathname + location.search)
     } else {
       const url = '#' + next
-      if (replace) history.replaceState({ back: history.state?.back || '' }, '', url)
-      else history.pushState({ back: current() }, '', url)
+      const filters = next.startsWith('tech/')
+        ? replace
+          ? history.state?.filters
+          : history.state?.gallery
+        : undefined
+      if (replace) history.replaceState({ back: history.state?.back || '', filters }, '', url)
+      else history.pushState({ back: current(), filters }, '', url)
     }
     setRoute(next)
   }, [])
   const close = useCallback(() => {
     navigate('')
   }, [navigate])
-  return { route, back, navigate, close }
+  return { route, back, navigate, close, gallery, filters }
 }
