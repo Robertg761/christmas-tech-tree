@@ -6,15 +6,54 @@ import type { GiftInput } from '../lib/devices'
 import { Icon } from './Icon'
 
 type Look = Pick<GiftInput, 'kind' | 'finish'>
-export function Sprite({ device, resolution = 72 }: { device: Look; resolution?: number }) {
+export function Sprite({
+  device,
+  resolution = 72,
+  interactive = false,
+}: {
+  device: Look
+  resolution?: number
+  interactive?: boolean
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { kind, finish } = device
   useLayoutEffect(() => {
     const mesh = model(kind, finish)
     const view = angle(kind)
-    const draw = renderer(ref.current!.getContext('2d')!)
-    draw(mesh, { ...view, zoom: framing(mesh, view.yaw, view.pitch, view.roll) })
-  }, [kind, finish, resolution])
+    const canvas = ref.current!
+    const draw = renderer(canvas.getContext('2d')!)
+    const home = { ...view, zoom: framing(mesh, view.yaw, view.pitch, view.roll) }
+    draw(mesh, home)
+    const button = canvas.closest('button')
+    if (!interactive || !button) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    let amount = 0,
+      target = 0,
+      frame = 0
+    function animate() {
+      amount += (target - amount) * 0.16
+      if (Math.abs(amount - target) < 0.003) amount = target
+      draw(mesh, {
+        yaw: home.yaw * (1 - amount * 1.44),
+        pitch: home.pitch + 0.1 * amount,
+        roll: home.roll * (1 - amount),
+        zoom: home.zoom * (1 - 0.06 * amount),
+      })
+      frame = amount === target ? 0 : requestAnimationFrame(animate)
+    }
+    function hover(e: globalThis.PointerEvent) {
+      if (e.pointerType === 'touch') return
+      target = e.type === 'pointerenter' && !reduce.matches ? 1 : 0
+      if (!frame && target !== amount) frame = requestAnimationFrame(animate)
+    }
+    button.addEventListener('pointerenter', hover)
+    button.addEventListener('pointerleave', hover)
+    return () => {
+      cancelAnimationFrame(frame)
+      button?.removeEventListener('pointerenter', hover)
+      button?.removeEventListener('pointerleave', hover)
+    }
+  }, [kind, finish, resolution, interactive])
   return <canvas aria-hidden="true" ref={ref} width={resolution} height={resolution} className="sprite" />
 }
 export function ModelViewer({ device, small = false }: { device: Look; small?: boolean }) {

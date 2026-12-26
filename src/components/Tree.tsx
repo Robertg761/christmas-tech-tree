@@ -1,29 +1,9 @@
 import type { CSSProperties } from 'react'
-import { examples } from '../lib/examples'
+import { hooks, pageSize, branches } from '../lib/branches'
 import type { Device } from '../lib/devices'
 import { Sprite } from './DeviceArt'
 import { Icon } from './Icon'
 
-// In the coordinate system of tree.png. The third number is the size of
-// a square in which the model is projected.
-const hooks = [
-  [98, 76, 39],
-  [148, 99, 52],
-  [66, 125, 42],
-  [121, 141, 48],
-  [175, 158, 45],
-  [95, 187, 50],
-  [48, 205, 46],
-  [151, 213, 56],
-]
-const pageSize = hooks.length
-
-export function branches(items: Device[], page: number) {
-  const slice = items.slice(pageSize * page, pageSize * (page + 1))
-  const open = pageSize - slice.length
-  if (page || !open) return slice
-  return [...slice, ...examples.filter((d) => !slice.some((s) => s.kind === d.kind)).slice(0, open)]
-}
 type Props = {
   devices: Device[]
   page: number
@@ -73,7 +53,7 @@ export function Tree({ devices, page, onPage, onSelect }: Props) {
               aria-label={'Inspect ' + item.name}
             >
               <span className="bauble">
-                <Sprite device={item} />
+                <Sprite device={item} interactive />
               </span>
               <span className="ornament-tip" aria-hidden="true">
                 {item.name}

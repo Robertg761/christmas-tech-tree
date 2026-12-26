@@ -27,7 +27,9 @@ type Props = {
   loading: boolean
 }
 type Extra = { key: number; label: string; value: string }
-export function ShareForm({ previous, defaultName, close, save, ready, retry, loading }: Props) {
+export function ShareForm({ previous: initial, defaultName, close, save, ready, retry, loading }: Props) {
+  // Keep the revision we started editing even if a background refresh arrives.
+  const [previous] = useState(initial)
   const [id] = useState(() => previous?.id || crypto.randomUUID())
   const [name, setName] = useState(previous?.name || '')
   const [author, setAuthor] = useState(previous?.author || defaultName || '')

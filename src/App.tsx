@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './components/Icon'
-import { Tree, branches } from './components/Tree'
+import { Tree } from './components/Tree'
+import { pageSize, branches } from './lib/branches'
 import { Winter } from './components/Winter'
 import { AddButton, Panel } from './components/Panel'
 import { Gallery } from './components/Gallery'
@@ -30,7 +31,7 @@ export function App() {
   const selected = devices.find((d) => d.id === id) || examples.find((d) => d.id === id)
   const mine = view === 'mine' || (view === 'person' && id === me)
   const owner = mine ? me || undefined : view === 'person' ? id : undefined
-  const safePage = Math.min(page, Math.max(0, Math.ceil(devices.length / 8) - 1))
+  const safePage = Math.min(page, Math.max(0, Math.ceil(devices.length / pageSize) - 1))
   const goBack = back ? () => history.back() : undefined
   const open = (next: Route, replace = false) => {
     setNotice('')
@@ -73,13 +74,11 @@ export function App() {
     )
   } else if (view === 'tech' && selected) {
     const collection = back === 'mine' ? me : back?.startsWith('person/') ? back.split('/')[1] : null
-    const devicesToShow = collection
-      ? devices.filter((d) => d.owner === collection)
-      : selected.example
-        ? branches(devices, safePage).some((d) => d.id === selected.id)
-          ? branches(devices, safePage)
-          : examples
-        : devices
+    const treeItems = devices.length < pageSize ? branches(devices, 0) : devices
+    let devicesToShow = treeItems
+    if (collection) devicesToShow = devices.filter((d) => d.owner === collection)
+    else if (back === 'all' && devices.length) devicesToShow = devices
+    if (selected.example && !devicesToShow.some((d) => d.id === selected.id)) devicesToShow = examples
     const i = devicesToShow.findIndex((d) => d.id === selected.id)
     const n = devicesToShow.length
     modal = (

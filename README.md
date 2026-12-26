@@ -2,6 +2,10 @@
 
 A shared pixel-art Christmas tree for the tech people unwrapped. Pick a device on the tree to turn it around in 3D, read its specs, and explore its owner's other gifts.
 
+[Open the live tree](https://christmas-tech-tree.vercel.app)
+
+[![A snowy village and a Christmas tree decorated with voxel tech gifts](public/postcard.png)](https://christmas-tech-tree.vercel.app)
+
 ## Using the tree
 
 - **Add my tech** takes a device name. The name suggests a model, and you can choose any of 21 shapes and 12 colors. A display name, a note, and up to 32 specifications are optional.

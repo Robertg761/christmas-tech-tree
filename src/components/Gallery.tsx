@@ -112,7 +112,7 @@ export function Gallery({ devices, mine, owner, loading, error, refresh, close, 
                 {filtered.slice(0, limit).map((d) => (
                   <button type="button" key={d.id} className="gallery-item" onClick={() => select(d)}>
                     <span className="miniature">
-                      <Sprite device={d} />
+                      <Sprite device={d} interactive />
                     </span>
                     <strong>{d.name}</strong>
                     <span>{d.example ? 'Example' : mine ? deviceTypes[d.kind] : d.author}</span>
