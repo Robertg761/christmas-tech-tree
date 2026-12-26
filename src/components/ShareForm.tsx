@@ -2,18 +2,19 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Globe2 } from 'lucide-react'
 import {
   detectKind,
-  deviceTypes,
   finishes,
   finishKeys,
-  kinds,
   limits,
   suggestedSpecs,
   suggestFinish,
   type GiftInput,
   type Device,
-  type Kind,
   type Finish,
 } from '../lib/devices'
+import { isProduct, matchProduct, type Shape } from '../lib/products'
+import { fieldKey, kindOf, modelName, matchedLabel } from '../lib/identity'
+import { networks, networkIds, parseTag, type Tags } from '../lib/tags'
+import { ModelPicker } from './ModelPicker'
 import { Panel } from './Panel'
 import { ModelViewer } from './DeviceArt'
 import { Icon } from './Icon'
@@ -35,19 +36,39 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
   const [name, setName] = useState(previous?.name || '')
   const [author, setAuthor] = useState(previous?.author || defaultName || '')
   const [note, setNote] = useState(previous?.note || '')
-  const [selected, setSelected] = useState<Kind | undefined>(previous?.kind)
-  const kind = selected || detectKind(name) || 'other'
+  const [selected, setSelected] = useState<Shape | undefined>(previous?.model)
+  const [picking, setPicking] = useState(false)
+  const [tags, setTags] = useState<Tags>(previous?.tags || {})
+  const [showTags, setShowTags] = useState(Boolean(previous?.tags))
   const [chosenFinish, setFinish] = useState<Finish | undefined>(previous?.finish)
-  const finish = chosenFinish ?? suggestFinish(name, kind)
   const [open, setOpen] = useState(Boolean(previous?.specs.length || previous?.note))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [extra, setExtra] = useState<Extra[]>(() => previous?.specs.map((s, key) => ({ ...s, key })) || [])
   const index = useRef(extra.length)
-  const labels = suggestedSpecs[kind]
-  const allLabels = extra.map((s) => s.label)
   const useful = extra.filter((s) => s.value.trim())
-  const suggestions = labels.filter((label) => !allLabels.includes(label))
+  const auto =
+    matchProduct(name, useful) ||
+    (previous && !previous.model && previous.name === name ? previous.kind : detectKind(name)) ||
+    'other'
+  const shape = selected ?? auto
+  const kind = kindOf(shape)
+  const bodyName = selected ? modelName(shape) : matchedLabel(shape, name)
+  const finish = chosenFinish ?? suggestFinish(name, kind, isProduct(shape) ? shape : null)
+  const labels = suggestedSpecs[kind]
+  const allLabels = extra.map((s) => fieldKey(s.label))
+  const suggestions = labels.filter((label) => !allLabels.includes(fieldKey(label)))
+  const hasRAM = ['laptop', 'desktop', 'minipc', 'tablet', 'phone', 'handheld'].includes(kind)
+  const ram = extra.find((s) => fieldKey(s.label) === 'ram')
+  function setRAM(value: string) {
+    if (ram) {
+      if (ram.value === value) setExtra((old) => old.filter((s) => s.key !== ram.key))
+      else updateSpec(ram.key, { value })
+    } else {
+      const key = index.current++
+      setExtra((old) => [...old, { key, label: 'RAM', value }])
+    }
+  }
   const scroll = useRef<HTMLDivElement>(null)
   function addSpec(label = '') {
     const key = index.current++
@@ -69,6 +90,17 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
       document.getElementById('device-name')?.focus()
       return
     }
+    const cleanTags: Tags = {}
+    for (const network of networkIds) {
+      const tag = parseTag(network, tags[network] || '')
+      if (tag === null) {
+        setShowTags(true)
+        setError('Enter a valid ' + networks[network].label + ' username or profile link.')
+        requestAnimationFrame(() => document.getElementById('tag-' + network)?.focus())
+        return
+      }
+      if (tag) cleanTags[network] = tag
+    }
     const incomplete = extra.find((s) => s.value.trim() && !s.label.trim())
     if (incomplete) {
       setOpen(true)
@@ -81,7 +113,16 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
     setBusy(true)
     try {
       await save(
-        { name: name.trim(), author: author.trim(), note: note.trim(), specs, kind, finish },
+        {
+          name: name.trim(),
+          author: author.trim(),
+          note: note.trim(),
+          specs,
+          kind,
+          finish,
+          model: selected,
+          tags: cleanTags,
+        },
         id,
         previous,
       )
@@ -90,12 +131,29 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
       setBusy(false)
     }
   }
+  function finishPicking() {
+    setPicking(false)
+    requestAnimationFrame(() => document.getElementById('choose-model')?.focus({ preventScroll: true }))
+  }
+  if (picking)
+    return (
+      <ModelPicker
+        current={shape}
+        close={finishPicking}
+        choose={(choice) => {
+          setSelected(choice)
+          if (choice && isProduct(choice) && !name.trim()) setName(modelName(choice))
+          setError('')
+          finishPicking()
+        }}
+      />
+    )
   return (
     <Panel label={previous ? 'Edit my tech' : 'Add my tech'} variant="form-panel" onClose={close} busy={busy}>
       <form onSubmit={submit} className="share-form">
         <div className="panel-body form-layout" ref={scroll}>
           <div className="preview-column">
-            <ModelViewer device={{ kind, finish }} small />
+            <ModelViewer device={{ name, kind, finish, model: shape, specs: useful }} small />
             <fieldset className="color-field">
               <legend>
                 Color <span>{finishes[finish][0]}</span>
@@ -138,24 +196,31 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
                 }}
               />
             </label>
-            <label>
-              3D model <span>{!selected && detectKind(name) ? 'Auto-selected' : ''}</span>
-              <div className="select-wrap">
-                <select
-                  name="kind"
-                  value={kind}
-                  aria-label="3D model"
-                  onChange={(e) => setSelected(e.target.value as Kind)}
-                >
-                  {kinds.map((key) => (
-                    <option key={key} value={key}>
-                      {deviceTypes[key]}
-                    </option>
-                  ))}
-                </select>
-                <Icon name="down" size={15} />
-              </div>
-            </label>
+            <div className="model-field">
+              <label htmlFor="choose-model">
+                3D model{' '}
+                <span aria-live="polite">
+                  {selected
+                    ? 'Selected by you'
+                    : isProduct(shape)
+                      ? 'Matched by name'
+                      : name.trim()
+                        ? 'Generic model'
+                        : 'Automatic'}
+                </span>
+              </label>
+              <button
+                type="button"
+                className="choose-model"
+                id="choose-model"
+                aria-label={'3D model ' + bodyName + ' Browse'}
+                aria-haspopup="dialog"
+                onClick={() => setPicking(true)}
+              >
+                <span>{bodyName}</span> <span className="browse-copy">Browse</span>
+                <Icon name="next" size={14} />
+              </button>
+            </div>
             <label>
               Display name <span>Optional</span>
               <input
@@ -192,6 +257,21 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
                 </span>
               </button>
               <div id="specs" hidden={!open}>
+                {hasRAM && (ram || extra.length < limits.specs) && (
+                  <div className="ram-options" role="group" aria-label="Quick RAM sizes">
+                    <span>RAM</span>
+                    {['8 GB', '16 GB', '24 GB', '32 GB', '64 GB'].map((value) => (
+                      <button
+                        type="button"
+                        key={value}
+                        aria-pressed={ram?.value === value}
+                        onClick={() => setRAM(value)}
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {extra.length < limits.specs && (
                   <div className="suggestions">
                     {suggestions.map((label) => (
@@ -249,6 +329,55 @@ export function ShareForm({ previous: initial, defaultName, close, save, ready, 
                     onChange={(e) => setNote(e.target.value)}
                   />
                 </label>
+              </div>
+            </div>
+            <div className="spec-edit profile-edit">
+              <button
+                type="button"
+                className="spec-toggle"
+                aria-controls="tag-fields"
+                aria-expanded={showTags}
+                onClick={() => {
+                  setShowTags(!showTags)
+                  if (!showTags)
+                    requestAnimationFrame(() =>
+                      document.getElementById('tag-fields')?.scrollIntoView({ block: 'nearest' }),
+                    )
+                }}
+              >
+                <Icon name={showTags ? 'minus' : 'plus'} size={18} />
+                Profile tags
+                <span>
+                  {networkIds
+                    .filter((n) => tags[n]?.trim())
+                    .map((n) => networks[n].label)
+                    .join(' & ') || 'X or GitHub · Optional'}
+                </span>
+              </button>
+              <div id="tag-fields" hidden={!showTags}>
+                <p>Public on this gift only. Enter a handle or profile link.</p>
+                {networkIds.map((id) => (
+                  <label key={id}>
+                    {networks[id].label} <span>Optional</span>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      id={'tag-' + id}
+                      name={id}
+                      spellCheck={false}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      placeholder={id === 'x' ? '@handle' : 'github.com/username'}
+                      aria-label={networks[id].label + ' handle'}
+                      value={tags[id] || ''}
+                      onChange={(e) => {
+                        setError('')
+                        setTags({ ...tags, [id]: e.target.value })
+                      }}
+                    />
+                  </label>
+                ))}
               </div>
             </div>
           </div>

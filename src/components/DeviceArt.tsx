@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { RotateCcw, Move3D } from 'lucide-react'
+import { RotateCcw, Move3D, BookOpen, Book } from 'lucide-react'
 import { angle, model } from '../models'
 import { renderer, framing, type View } from '../models/renderer'
-import type { GiftInput } from '../lib/devices'
+import { shapeOf, formFactor, modelName, type Look } from '../lib/identity'
+import { canFold } from '../models/phones'
 import { Icon } from './Icon'
 
-type Look = Pick<GiftInput, 'kind' | 'finish'>
 export function Sprite({
   device,
   resolution = 72,
@@ -16,10 +16,12 @@ export function Sprite({
   interactive?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const { kind, finish } = device
+  const { finish } = device
+  const shape = shapeOf(device)
+  const variant = formFactor(device, shape)
   useLayoutEffect(() => {
-    const mesh = model(kind, finish)
-    const view = angle(kind)
+    const mesh = model(shape, finish, variant)
+    const view = angle(shape)
     const canvas = ref.current!
     const draw = renderer(canvas.getContext('2d')!)
     const home = { ...view, zoom: framing(mesh, view.yaw, view.pitch, view.roll) }
@@ -34,7 +36,8 @@ export function Sprite({
       amount += (target - amount) * 0.16
       if (Math.abs(amount - target) < 0.003) amount = target
       draw(mesh, {
-        yaw: home.yaw * (1 - amount * 1.44),
+        yaw: home.yaw * (1 - amount * (home.yaw > 2 ? 0.85 : 1.44)),
+        fold: mesh.hinge ? mesh.hinge.rest * (1 - 0.76 * amount) : undefined,
         pitch: home.pitch + 0.1 * amount,
         roll: home.roll * (1 - amount),
         zoom: home.zoom * (1 - 0.06 * amount),
@@ -53,20 +56,34 @@ export function Sprite({
       button?.removeEventListener('pointerenter', hover)
       button?.removeEventListener('pointerleave', hover)
     }
-  }, [kind, finish, resolution, interactive])
-  return <canvas aria-hidden="true" ref={ref} width={resolution} height={resolution} className="sprite" />
+  }, [shape, finish, variant, resolution, interactive])
+  return (
+    <canvas
+      aria-hidden="true"
+      ref={ref}
+      data-model={shape}
+      data-variant={variant}
+      width={resolution}
+      height={resolution}
+      className="sprite"
+    />
+  )
 }
 export function ModelViewer({ device, small = false }: { device: Look; small?: boolean }) {
-  const { kind, finish } = device
+  const { finish } = device
+  const shape = shapeOf(device)
+  const variant = formFactor(device, shape)
   const ref = useRef<HTMLCanvasElement>(null)
-  const start = useRef<View>({ ...angle(kind), zoom: 1 })
+  const start = useRef<View>({ ...angle(shape), zoom: 1 })
   const view = useRef({ ...start.current })
   const draw = useRef(() => {})
   const drag = useRef(new Map<number, { x: number; y: number }>())
   const [grabbing, setGrabbing] = useState(false)
   const [spin, setSpin] = useState(false)
   const [zoom, setZoom] = useState(1)
-  const prevKind = useRef(kind)
+  const [closed, setClosed] = useState(false)
+  const hinge = useRef<number | undefined>(undefined)
+  const previousShape = useRef(shape)
   const resolution = small ? 164 : 264
   function scale(factor: number) {
     const z = Math.max(0.65, Math.min(1.65, view.current.zoom * factor))
@@ -81,22 +98,43 @@ export function ModelViewer({ device, small = false }: { device: Look; small?: b
   }
   function reset() {
     setSpin(false)
+    setClosed(false)
     view.current = { ...start.current }
     setZoom(1)
     draw.current()
   }
   useLayoutEffect(() => {
-    if (kind !== prevKind.current) {
-      start.current = { ...angle(kind), zoom: 1 }
+    if (shape !== previousShape.current) {
+      start.current = { ...angle(shape), zoom: 1 }
       view.current = { ...start.current }
       setZoom(1)
-      prevKind.current = kind
+      setClosed(false)
+      previousShape.current = shape
     }
-    const mesh = model(kind, finish)
+    const mesh = model(shape, finish, variant)
+    hinge.current = mesh.hinge?.rest
     const paint = renderer(ref.current!.getContext('2d')!)
     draw.current = () => paint(mesh, view.current)
     draw.current()
-  }, [kind, finish, resolution])
+  }, [shape, variant, finish, resolution])
+  useEffect(() => {
+    const rest = hinge.current
+    if (rest === undefined) return
+    const from = view.current.fold ?? rest
+    const to = closed ? 1 : rest
+    if (from === to) return
+    const started = performance.now()
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let id = 0
+    function animate(time: number) {
+      const t = reduced ? 1 : Math.max(0, Math.min(1, (time - started) / 590))
+      view.current.fold = from + (to - from) * t * t * (3 - 2 * t)
+      draw.current()
+      if (t < 1) id = requestAnimationFrame(animate)
+    }
+    animate(started)
+    return () => cancelAnimationFrame(id)
+  }, [closed, shape])
   useEffect(() => {
     if (!spin) return
     let id = 0,
@@ -133,8 +171,14 @@ export function ModelViewer({ device, small = false }: { device: Look; small?: b
         width={resolution}
         height={resolution}
         role="img"
+        data-model={shape}
+        data-variant={variant}
         tabIndex={0}
-        aria-label="Interactive 3D model. Drag or use arrow keys to rotate. Use plus and minus to zoom and Home to reset."
+        aria-label={
+          'Interactive 3D model of ' +
+          (device.name || modelName(shape)) +
+          '. Drag or use arrow keys to rotate. Use plus and minus to zoom and Home to reset.'
+        }
         onPointerDown={(e) => {
           if (e.button !== 0) return
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -176,6 +220,19 @@ export function ModelViewer({ device, small = false }: { device: Look; small?: b
             )
         }}
       />
+      {canFold(shape) && (
+        <button
+          type="button"
+          className="fold-control"
+          onClick={() => {
+            setClosed((v) => !v)
+            setSpin(false)
+          }}
+        >
+          {closed ? <BookOpen size={15} /> : <Book size={15} />}
+          {closed ? 'Unfold' : 'Fold'}
+        </button>
+      )}
       <div className="rotate-copy">
         <Move3D size={15} strokeWidth={2.2} />
         Drag to rotate

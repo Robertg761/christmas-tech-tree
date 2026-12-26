@@ -1,3 +1,6 @@
+import { matchProduct, products, peripheralOnly, type Shape, type ProductId } from './products.js'
+import type { Tags } from './tags.js'
+
 export const deviceTypes = {
   phone: 'Phone',
   laptop: 'Laptop',
@@ -24,6 +27,11 @@ export const deviceTypes = {
   microphone: 'Microphone',
   drone: 'Drone',
   ereader: 'E-reader',
+  glasses: 'Smart glasses',
+  ring: 'Smart ring',
+  tracker: 'Item tracker',
+  keypad: 'Macro pad',
+  powerbank: 'Power bank',
   other: 'Other tech',
 } as const
 export type Kind = keyof typeof deviceTypes
@@ -52,6 +60,9 @@ export type GiftInput = {
   kind: Kind
   finish: Finish
   author: string
+  /** Present only when a contributor explicitly picks a model. */
+  model?: Shape
+  tags?: Tags
   specs: Specification[]
   note: string
 }
@@ -67,8 +78,16 @@ export type TreeState = { devices: Device[]; me: string | null }
 // Check for specific peripherals and whole devices before brands and internal
 // components. A PS5 headset and a laptop with an RTX card have their own shapes.
 const aliases: Array<[Kind, RegExp]> = [
+  ['powerbank', /power[ -]?bank|portable charger|battery pack/i],
+  ['glasses', /smart ?glasses|smart ?shades/i],
+  ['tracker', /tile (mate|pro|slim)|smart ?tag|item tracker/i],
+  ['ring', /smart ?ring|galaxy ring|ringconn/i],
+  ['keypad', /macro ?pad|keypad/i],
   ['controller', /controller|gamepad|dualsense|dualshock|joy[ -]?con|\b8bitdo\b/i],
-  ['earbuds', /airpods(?![ -]?max)|galaxy buds|ear[ -]?buds|pixel buds|buds pro|in[ -]?ear|wf-?1000/i],
+  [
+    'earbuds',
+    /airpods(?![ -]?max)|galaxy buds|ear[ -]?buds|pixel buds|studio buds|buds pro|in[ -]?ear|wf-?1000/i,
+  ],
   ['vr', /quest|\bvr\b|vision pro|vive|virtual reality|psvr/i],
   [
     'headphones',
@@ -79,7 +98,7 @@ const aliases: Array<[Kind, RegExp]> = [
   ['speaker', /speaker|echo dot|homepod|jbl|sonos|soundbar/i],
   ['ereader', /kindle|kobo|e[ -]?reader|paperwhite|boox/i],
   ['mouse', /mouse|mx master|superlight|g502|deathadder|trackball/i],
-  ['keyboard', /keyboard|keychron|wooting|\bducky\b|gmmk|huntsman/i],
+  ['keyboard', /keyboard|mx keys|keychron|wooting|\bducky\b|gmmk|huntsman/i],
   ['drone', /drone|mavic|dji mini|quadcopter/i],
   ['microphone', /\bmic\b|microphone|blue yeti|shure sm|quadcast/i],
   ['camera', /camera|fuji|gopro|canon|nikon|instax|polaroid|lumix|sony [aα]\d|webcam/i],
@@ -91,23 +110,28 @@ const aliases: Array<[Kind, RegExp]> = [
   ['tablet', /ipad|tablet|\btab\b|surface pro|remarkable/i],
   [
     'laptop',
-    /macbook|laptop|chromebook|thinkpad|zenbook|notebook|ideapad|dell xps|\bblade 1\d|legion [57]|zephyrus/i,
+    /macbook|galaxy book|laptop|chromebook|thinkpad|zenbook|notebook|ideapad|dell xps|\bblade 1\d|legion [57]|zephyrus/i,
   ],
-  ['display', /display|monitor|\btv\b|television|ultra ?wide|oled tv|imac/i],
+  ['display', /display|monitor|\btv\b|television|ultra ?wide|odyssey (?:oled )?g|oled tv|imac/i],
   ['minipc', /mini[ -]?pc|mac (mini|studio)|\bnuc\b|beelink/i],
   ['desktop', /\bpc\b|desktop|tower|mac pro|computer/i],
+  ['phone', /iphone|smart ?phone|z ?(flip|fold)\d?|pixel \d|galaxy (s|a)\d+/i],
   ['gpu', /rtx|gtx|geforce|radeon|\bgpu\b|graphics card|arc [ab]\d/i],
   ['cpu', /\bcpu\b|processor|ryzen|intel (core|i[3579])|[0-9]x3d/i],
   ['ram', /\bram\b|ddr[3456]|memory kit|dimm/i],
   ['ssd', /ssd|nvme|solid[ -]?state|samsung 9\d0 pro|\bm\.2\b/i],
-  ['phone', /phone|galaxy|pixel|oneplus|android|xiaomi|redmi|samsung/i],
+  ['phone', /phone|galaxy|pixel|oneplus|android|xiaomi|redmi/i],
 ]
 export function detectKind(name: string): Kind | undefined {
+  const product = matchProduct(name)
+  if (product) return products[product].kind
+  if (peripheralOnly(name)) return 'other'
   return aliases.find(([, match]) => match.test(name))?.[0]
 }
 
 const colors: Array<[Finish, RegExp]> = [
   ['pink', /\b(rose( gold)?|pink|blush|coral)\b/i],
+  ['graphite', /\b(night sky|space black)\b/i],
   ['ice', /\b(sky( blue)?|ice( blue)?|cyan|aqua|teal|light blue)\b/i],
   ['pearl', /\b(pearl|white|snow|starlight)\b/i],
   ['graphite', /\b(graphite|black|midnight|space gr[ae]y|obsidian|charcoal)\b/i],
@@ -146,20 +170,33 @@ const defaults: Record<Kind, Finish> = {
   microphone: 'graphite',
   drone: 'silver',
   ereader: 'forest',
+  ring: 'gold',
+  tracker: 'pearl',
+  glasses: 'graphite',
+  keypad: 'graphite',
+  powerbank: 'silver',
   other: 'red',
 }
-export function suggestFinish(name: string, kind: Kind): Finish {
+export function suggestFinish(
+  name: string,
+  kind: Kind,
+  product: ProductId | null | undefined = matchProduct(name),
+): Finish {
   const explicit = colors.find(([, match]) => match.test(name))
   if (explicit) return explicit[0]
+  if (product && products[product].kind === kind) {
+    if (product === 'ally' && /\bally x\b/i.test(name)) return 'graphite'
+    return products[product].finish
+  }
   if (kind === 'handheld' && /\bswitch\b/i.test(name)) return 'ice'
   if (kind === 'handheld' && /rog ally/i.test(name)) return 'pearl'
   if (kind === 'console' && /xbox series x/i.test(name)) return 'graphite'
   return defaults[kind]
 }
 
-const computer = ['Processor', 'Graphics', 'Memory', 'Storage']
+const computer = ['RAM', 'Processor', 'Storage', 'Graphics']
 const audio = ['Connectivity', 'Battery life', 'Drivers', 'Noise cancellation']
-const portable = ['Display', 'Processor', 'Memory', 'Storage', 'Battery']
+const portable = ['Storage', 'RAM', 'Display', 'Processor', 'Battery']
 export const suggestedSpecs: Record<Kind, string[]> = {
   phone: [...portable, 'Cameras'],
   tablet: portable,
@@ -186,6 +223,11 @@ export const suggestedSpecs: Record<Kind, string[]> = {
   microphone: ['Type', 'Polar pattern', 'Connector', 'Sample rate'],
   drone: ['Camera', 'Flight time', 'Range', 'Weight'],
   ereader: ['Screen', 'Storage', 'Battery life'],
+  glasses: ['Frame', 'Lenses', 'Camera', 'Storage', 'Battery life'],
+  ring: ['Size', 'Material', 'Sensors', 'Battery life'],
+  tracker: ['Connectivity', 'Compatibility', 'Battery life'],
+  keypad: ['Keys', 'Layout', 'Switches', 'Connectivity'],
+  powerbank: ['Capacity', 'Power', 'Ports', 'Weight'],
   other: ['Brand', 'Model', 'Features'],
 }
 

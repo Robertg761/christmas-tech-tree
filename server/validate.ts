@@ -1,4 +1,6 @@
 import { deviceTypes, finishes, limits, type Finish, type GiftInput, type Kind } from '../src/lib/devices.js'
+import { isProduct, products, type Shape } from '../src/lib/products.js'
+import { networkIds, networks, parseTag, type Tags } from '../src/lib/tags.js'
 import { Problem } from './store.js'
 
 export function fields(value: unknown): Record<string, unknown> {
@@ -18,6 +20,21 @@ function clean(input: unknown, max: number, field: string, required = false): st
   return text
 }
 
+function cleanTags(input: unknown): Tags | undefined {
+  if (input === undefined) return
+  const fieldsByNetwork = fields(input)
+  const tags: Tags = {}
+  for (const network of networkIds) {
+    const raw = fieldsByNetwork[network]
+    if (raw === undefined) continue
+    const tag = typeof raw === 'string' ? parseTag(network, raw) : null
+    if (tag === null)
+      throw new Problem(400, 'Enter a valid ' + networks[network].label + ' username or profile link.')
+    if (tag) tags[network] = tag
+  }
+  return Object.keys(tags).length ? tags : undefined
+}
+
 export function validate(input: unknown): GiftInput {
   const body = fields(input)
   const kind = body.kind,
@@ -26,6 +43,13 @@ export function validate(input: unknown): GiftInput {
     throw new Problem(400, 'Choose a device type.')
   if (typeof finish !== 'string' || !Object.hasOwn(finishes, finish))
     throw new Problem(400, 'Choose a color.')
+  const model = body.model
+  if (
+    model !== undefined &&
+    (typeof model !== 'string' || (isProduct(model) ? products[model].kind !== kind : model !== kind))
+  ) {
+    throw new Problem(400, 'Choose a model for this type of device.')
+  }
   const specs = body.specs ?? []
   if (!Array.isArray(specs) || specs.length > limits.specs)
     throw new Problem(400, 'Add up to ' + limits.specs + ' specs.')
@@ -33,6 +57,8 @@ export function validate(input: unknown): GiftInput {
     name: clean(body.name, limits.name, 'device name', true),
     kind: kind as Kind,
     finish: finish as Finish,
+    model: model as Shape | undefined,
+    tags: cleanTags(body.tags),
     author: clean(body.author, limits.author, 'display name') || 'Anonymous',
     note: clean(body.note, limits.note, 'note'),
     specs: specs.map((spec) => {

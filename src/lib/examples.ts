@@ -19,46 +19,45 @@ function example(kind: Kind, name: string, finish: Finish, specs: Record<string,
 // Illustrative gifts fill unoccupied branches. They are never written to the
 // community store or counted as visitors.
 export const examples = [
-  example('headphones', 'Rose headphones', 'pink', {
+  example('headphones', 'AirPods Max', 'pink', {
     Design: 'Over-ear',
     Connectivity: 'Bluetooth',
-    'Battery life': '30 hours',
     'Noise cancellation': 'Active',
   }),
-  example('handheld', 'Pocket arcade', 'ice', {
-    Display: '7-inch OLED',
-    Storage: '128 GB',
-    Controllers: 'Detachable',
+  example('handheld', 'Nintendo Switch', 'ice', {
+    Display: '6.2-inch LCD',
+    Resolution: '1280 × 720',
+    Controllers: 'Detachable Joy-Con',
   }),
-  example('phone', 'Midnight phone', 'orange', {
-    Display: '6.3-inch OLED',
-    Storage: '256 GB',
-    Camera: '48 MP',
+  example('phone', 'iPhone Duo', 'graphite', {
+    Storage: '512 GB',
+    Chip: 'A20 Pro',
+    Display: '7.6-inch folding OLED',
+    'Cover screen': '5.4-inch OLED',
   }),
-  example('controller', 'Wireless controller', 'pearl', {
-    Connectivity: 'Bluetooth & USB-C',
+  example('controller', 'DualSense', 'pearl', {
+    Platform: 'PlayStation 5',
     Features: 'Haptic feedback',
-    Layout: 'Dual sticks',
+    Triggers: 'Adaptive',
   }),
-  example('camera', 'Retro digital camera', 'silver', {
-    Sensor: '26 MP APS-C',
-    Lens: '35mm ƒ/2',
-    Video: '4K',
+  example('camera', 'Fujifilm X100VI', 'silver', {
+    Sensor: '40.2 MP APS-C',
+    Lens: '23mm ƒ/2',
   }),
-  example('laptop', 'Silver laptop', 'silver', {
-    Display: '14-inch',
-    Processor: '10 cores',
-    Memory: '24 GB',
-    Storage: '1 TB SSD',
+  example('laptop', 'MacBook Air', 'silver', {
+    Chip: 'Apple M5',
+    RAM: '32 GB',
+    Storage: '512 GB SSD',
+    Display: '13.6-inch',
   }),
-  example('watch', 'Sport watch', 'orange', {
-    Display: 'Always-on OLED',
-    'Case size': '46 mm',
-    Band: 'Silicone',
+  example('watch', 'Apple Watch Ultra 3', 'orange', {
+    'Case size': '49 mm',
+    Material: 'Titanium',
+    Band: 'Orange',
   }),
-  example('keyboard', 'Lilac keyboard', 'violet', {
-    Layout: '65%',
+  example('keyboard', 'Keychron K2', 'violet', {
+    Layout: '75%',
     Switches: 'Linear',
-    Keycaps: 'Double-shot PBT',
+    Keycaps: 'Custom lilac',
   }),
 ]

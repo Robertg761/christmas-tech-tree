@@ -6,6 +6,8 @@ import { rememberGallery } from '../lib/navigation'
 import { examples } from '../lib/examples'
 import { AddButton, CopyLink, Panel } from './Panel'
 import { Sprite } from './DeviceArt'
+import { useGiftPreview } from './GiftPreview'
+import { summarySpecs, shortSpec } from '../lib/identity'
 import { Icon } from './Icon'
 
 type Props = {
@@ -59,6 +61,7 @@ export function Gallery({
         : 'Shared tech'
   const list = owner || mine || collection.length ? collection : examples
   const filtered = matches(list, { q, kind })
+  const { preview, events } = useGiftPreview(filtered.slice(0, limit))
   const categories = kinds.filter((k) => list.some((d) => d.kind === k))
   return (
     <Panel label={label} variant="gallery" onClose={close} onBack={back}>
@@ -70,7 +73,7 @@ export function Gallery({
               aria-label="Search tech"
               type="search"
               placeholder="Search tech"
-              title="Search devices, names or specs"
+              title="Search models, names, handles or specs"
               value={q}
               onChange={(e) => {
                 setQ(e.target.value)
@@ -135,24 +138,29 @@ export function Gallery({
             )}
             {filtered.length ? (
               <div className="gallery-grid">
-                {filtered.slice(0, limit).map((d) => (
-                  <button
-                    type="button"
-                    key={d.id}
-                    className="gallery-item"
-                    ref={initial?.focused === d.id ? focus : undefined}
-                    onClick={() => {
-                      remember(d.id)
-                      select(d)
-                    }}
-                  >
-                    <span className="miniature">
-                      <Sprite device={d} interactive />
-                    </span>
-                    <strong>{d.name}</strong>
-                    <span>{d.example ? 'Example' : mine ? deviceTypes[d.kind] : d.author}</span>
-                  </button>
-                ))}
+                {filtered.slice(0, limit).map((d) => {
+                  const summary = summarySpecs(d).slice(0, 2).map(shortSpec).join(' · ')
+                  return (
+                    <button
+                      type="button"
+                      key={d.id}
+                      className="gallery-item"
+                      {...events(d)}
+                      ref={initial?.focused === d.id ? focus : undefined}
+                      onClick={() => {
+                        remember(d.id)
+                        select(d)
+                      }}
+                    >
+                      <span className="miniature">
+                        <Sprite device={d} interactive />
+                      </span>
+                      <strong>{d.name}</strong>
+                      {summary && <span className="at-glance">{summary}</span>}
+                      <span>{d.example ? 'Example' : mine ? deviceTypes[d.kind] : d.author}</span>
+                    </button>
+                  )
+                })}
               </div>
             ) : (
               <div className="empty-state">
@@ -177,6 +185,7 @@ export function Gallery({
           </>
         )}
       </div>
+      {preview}
       {(list.length > 0 || !mine) && (
         <div className="panel-foot">
           {owner && collection.length ? (

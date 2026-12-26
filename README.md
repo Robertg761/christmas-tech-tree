@@ -8,12 +8,20 @@ A shared pixel-art Christmas tree for the tech people unwrapped. Pick a device o
 
 ## Using the tree
 
-- **Add my tech** takes a device name. The name suggests a model and color. You can choose any of 26 shapes and 12 colors. A display name, a note, and up to 32 specifications are optional.
-- **All tech** searches by name, contributor, device type, and spec. The tree displays eight gifts per branch. Example gifts fill unoccupied spots on the first branch.
-- **My tech** collects the gifts posted from this browser. Use a device's link or the collection link to share it. Public links only give visitors viewing access.
-- **3D controls** include drag, pinch, wheel, arrow keys, plus and minus, Home to reset, and automatic rotation. Snow can be switched off. Decorative animation respects reduced motion.
+- **Add my tech** takes an exact device name. Try “iPhone Duo” or “MacBook Air M5”. Browse the model library to make a manual choice, then give the gift any nickname. Choose from 12 colors and optionally add your display name, a note, and up to 32 specs.
+- **Profile tags** lets you attach X and GitHub usernames or profile links to just that gift. They're public and self-reported. The site saves handles and builds links to the two profile sites. Tags have no effect on who can manage a post.
+- **Hover, focus, or press and hold** a device for the owner, model, finish, and up to five key specs. RAM and differences between similar devices take priority. Open the gift to see every spec and follow its profile links.
+- **All tech** searches by name, contributor, handle, device type, and spec. Try “MacBook Air 32GB”. The tree displays eight gifts per branch. Example gifts fill unoccupied spots on the first branch.
+- **My tech** collects gifts posted from this browser. Share a device link or the collection link to give others viewing access.
+- **3D controls** include drag, pinch, wheel, arrow keys, plus and minus, Home to reset, and automatic rotation. Try folding the [iPhone Duo](https://christmas-tech-tree.vercel.app/#tech/example-phone) or inspecting the [MacBook Air](https://christmas-tech-tree.vercel.app/#tech/example-laptop). Decorative animation respects reduced motion.
 
-The models are original voxel interpretations. Each represents the selected type and color. Individual product details come from the specs you enter. Unrecognized devices can use the wrapped gift model.
+## Model library
+
+The catalog includes 109 named product designs and 31 generic shapes. It covers a selection of popular gift categories. Related generations can share a body. Each original voxel model is a stylized interpretation. Some physical options, including laptop sizes, keyboard layouts, and console disc drives, change the artwork. Internal configuration comes from what the contributor types. The app never fills in guessed RAM or storage.
+
+To add a product, register a stable ID in `src/lib/products.ts`, add a drawing in `src/models/`, and wire it into `src/models/index.ts`. The tests check matching, rendering, folding, profile links, and the public editing boundary. Automatic matches also apply to previous submissions. A manual choice stays pinned across renames.
+
+The examples use reference details from Apple’s [iPhone Duo](https://www.apple.com/iphone-duo/specs/), [MacBook Air](https://www.apple.com/macbook-air/specs/), [Apple Watch Ultra 3](https://support.apple.com/en-us/125095), and [AirPods Max](https://www.apple.com/airpods-max/specs/) pages, along with [Nintendo](https://www.nintendo.com/us/gaming-systems/switch/tech-specs/), [PlayStation](https://www.playstation.com/en-us/accessories/dualsense-wireless-controller/), [Fujifilm](https://www.fujifilm-x.com/en-us/products/cameras/x100vi/specifications/), and [Keychron](https://www.keychron.com/products/keychron-k2-wireless-mechanical-keyboard). The site renders the artwork locally and never contacts those sites to identify a gift.
 
 ## Run locally
 
@@ -46,7 +54,7 @@ The browser tests launch their own local preview on port 4188 with an isolated d
 
 - React renders the scene. A small orthographic voxel renderer projects visible faces into a depth buffer, so dragging the same model reveals the sides and back without a WebGL dependency.
 - An HTTP-only cookie is the editing credential. It lasts one year. Only a derived public identifier appears in the collection. Clearing the cookie or changing browsers loses access to edit those posts. Display names are public nicknames and are not verified identities.
-- The API validates and limits writes. A short-lived rate-limit bucket stores a keyed digest of the request address. The raw address and editing credential are never part of an entry. Posts, display names, notes, and specs are public.
+- The API validates and limits writes. A short-lived rate-limit bucket stores a keyed digest of the request address. The raw address and editing credential are never part of an entry. Posts, display names, profile tags, notes, and specs are public.
 - Each change uses an ETag precondition and retries concurrent changes. The UI checks for newer gifts while open and when returning to the tab. This small-project design reads one JSON snapshot and caps its public device list at 3.5 MB. A larger community would benefit from paged database reads and a moderation queue.
 
 Fonts are locally bundled through Fontsource (Jersey 10 and Space Grotesk). Interface icons use custom pixel paths and Lucide.

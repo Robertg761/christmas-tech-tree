@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { Pencil, Trash2, ArrowUpRight, TreePine } from 'lucide-react'
 import { deviceTypes, finishes, type Device } from '../lib/devices'
 import { AddButton, CopyLink, Panel } from './Panel'
+import { configuration, modelName } from '../lib/identity'
+import { profiles } from '../lib/tags'
+import { isProduct } from '../lib/products'
 import { ModelViewer } from './DeviceArt'
 import { Icon } from './Icon'
 
@@ -34,6 +37,8 @@ export function Inspector({
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
+  const specs = configuration(device)
+  const tags = profiles(device.tags)
   const title = recent || (device.example ? 'Example gift' : 'On the tree')
   if (confirming)
     return (
@@ -78,7 +83,9 @@ export function Inspector({
         <ModelViewer device={device} />
         <div className="description">
           <div className="category">
-            {deviceTypes[device.kind]}
+            {device.model && isProduct(device.model) && modelName(device.model) !== device.name
+              ? modelName(device.model)
+              : deviceTypes[device.kind]}
             <span style={{ background: finishes[device.finish][1] }} />
             {finishes[device.finish][0]}
           </div>
@@ -99,10 +106,28 @@ export function Inspector({
               </button>
             </div>
           )}
+          {tags.length > 0 && (
+            <div className="profile-links">
+              {tags.map(({ label, handle, url, network }) => (
+                <a
+                  key={network}
+                  href={url}
+                  rel="noopener noreferrer nofollow ugc"
+                  target="_blank"
+                  aria-label={label + ' profile @' + handle}
+                  title={label + ' profile shared by the contributor'}
+                >
+                  <span>{label}</span>
+                  <b>@{handle}</b>
+                  <ArrowUpRight size={15} />
+                </a>
+              ))}
+            </div>
+          )}
           {device.note && <p className="note">{device.note}</p>}
-          {device.specs.length > 0 ? (
+          {specs.length > 0 ? (
             <dl>
-              {device.specs.map(({ label, value }, i) => (
+              {specs.map(({ label, value }, i) => (
                 <div key={i}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>

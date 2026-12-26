@@ -1,4 +1,5 @@
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
+import { shapeOf, formFactor } from '../src/lib/identity'
 import { angle, model } from '../src/models'
 import { renderer, framing } from '../src/models/renderer'
 import { hooks } from '../src/lib/branches'
@@ -23,8 +24,9 @@ export async function postcard() {
   ctx.drawImage(await image('star'), 761, -12, 144, 144)
   examples.forEach((device, i) => {
     const [x, y, w] = hooks[i]
-    const mesh = model(device.kind, device.finish)
-    const v = angle(device.kind)
+    const shape = shapeOf(device)
+    const mesh = model(shape, device.finish, formFactor(device, shape))
+    const v = angle(shape)
     const c = createCanvas(72, 72)
     renderer(c.getContext('2d') as unknown as CanvasRenderingContext2D)(mesh, {
       ...v,

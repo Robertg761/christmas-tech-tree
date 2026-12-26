@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { hooks, pageSize, branches } from '../lib/branches'
 import type { Device } from '../lib/devices'
+import { useGiftPreview } from './GiftPreview'
 import { Sprite } from './DeviceArt'
 import { Icon } from './Icon'
 
@@ -14,6 +15,7 @@ type Props = {
 export function Tree({ devices, page, onPage, onSelect, highlight }: Props) {
   const pages = Math.max(1, Math.ceil(devices.length / pageSize))
   const gifts = branches(devices, page)
+  const { preview, events } = useGiftPreview(gifts)
   return (
     <section className="tree-scene" aria-label="Christmas tech tree">
       <div className="fir">
@@ -50,24 +52,28 @@ export function Tree({ devices, page, onPage, onSelect, highlight }: Props) {
                   '--offset': -i * 2.22 + 's',
                 } as CSSProperties
               }
+              {...events(item)}
               onClick={() => onSelect(item)}
               aria-label={'Inspect ' + item.name}
             >
               <span className="bauble">
                 <Sprite device={item} interactive />
               </span>
-              <span className="ornament-tip" aria-hidden="true">
-                {item.name}
-              </span>
+              {item.id === highlight && !preview && (
+                <span className="ornament-tip" aria-hidden="true">
+                  {item.name}
+                </span>
+              )}
             </button>
           )
         })}
       </div>
+      {preview}
       {pages === 1 ? (
         <div className="hint">
           <Icon name="mouse" size={17} />
-          <span className="mouse-tip">Click</span>
-          <span className="touch-tip">Tap</span>&nbsp;a device to inspect
+          <span className="mouse-tip">Hover for specs · Click to inspect</span>
+          <span className="touch-tip">Hold for specs · Tap to inspect</span>
         </div>
       ) : (
         <div className="pages">

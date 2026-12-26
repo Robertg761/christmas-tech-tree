@@ -145,3 +145,56 @@ test('a burst of posts is throttled for the author, other people can still share
   assert.equal((await a.call('POST', { device: sample })).status, 429)
   assert.equal((await b.call('POST', { device: sample })).status, 201)
 })
+
+test('profiles and manual models are validated, shared between visitors and removable', async (t) => {
+  const app = await setup()
+  t.after(app.close)
+  const owner = await app.visit(),
+    other = await app.visit()
+  const a = {
+    ...sample,
+    name: 'My little phone',
+    kind: 'phone',
+    model: 'duo',
+    tags: { x: '@example_dev', github: 'https://github.com/example-name/' },
+  }
+  const response = await owner.call('POST', { device: a })
+  assert.equal(response.status, 201)
+  const { device } = await response.json()
+  assert.deepEqual(device.tags, { x: 'example_dev', github: 'example-name' })
+  const devices = (await (await other.call('GET')).json()).devices
+  assert.equal(devices[0].model, 'duo')
+  assert.deepEqual(devices[0].tags, device.tags)
+  assert.equal(
+    (await other.call('PUT', { id: device.id, updatedAt: device.updatedAt, device: a })).status,
+    403,
+  )
+  const change = {
+    id: device.id,
+    updatedAt: device.updatedAt,
+    device: { ...a, name: 'iPhone Duo', tags: {}, model: undefined },
+  }
+  assert.equal((await owner.call('PUT', change)).status, 200)
+  const updated = (await (await other.call('GET')).json()).devices[0]
+  assert.equal(updated.tags, undefined)
+  assert.equal(updated.model, undefined)
+  for (const patch of [
+    { model: 'not-a-model' },
+    { model: 'constructor' },
+    { model: 'mbAir' },
+    { model: 'laptop' },
+    { tags: [] },
+    { tags: { github: 'https://example.org/user' } },
+    { tags: { github: 'two--hyphens' } },
+    { tags: { github: 'https://github.com/user/repo' } },
+    { tags: { x: 'name/extra' } },
+    { tags: { x: 42 } },
+    { tags: { x: 'https://x.com@evil.example/somebody' } },
+    { tags: { x: 'https://x.com/user/status/4' } },
+  ])
+    assert.equal(
+      (await owner.call('POST', { device: { ...a, ...patch } })).status,
+      400,
+      JSON.stringify(patch),
+    )
+})

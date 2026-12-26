@@ -5,13 +5,24 @@
  */
 export type Vec = [number, number, number]
 export type Face = { origin: Vec; u: number; v: number; color: number }
-export type Mesh = { faces: Face[][]; size: Vec; radius: number }
+export type Mesh = {
+  faces: Face[][]
+  size: Vec
+  center: Vec
+  radius: number
+  hinge?: {
+    axis: 0 | 1
+    rest: number
+    leaves: [Mesh, Mesh]
+  }
+}
 export const rgb = (hex: string) => Number.parseInt(hex.slice(1), 16)
 export const tint = (color: number, to: number, weight: number) => {
   const channel = (s: number) => Math.round(((color >> s) & 255) * (1 - weight) + ((to >> s) & 255) * weight)
   return (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
 const side = 96
+const padding = 20
 const strides = [1, side, side * side]
 const cells = new Uint32Array(side ** 3)
 const index = (x: number, y: number, z: number) => x + side * (y + side * z)
@@ -23,9 +34,9 @@ export function sculpt(build: (pen: Pen) => void): Mesh {
   const maxPos = [0, 0, 0]
   // Allow negative coordinates for details that overhang the main case.
   function box(x: number, y: number, z: number, w: number, h: number, d: number, color: number) {
-    x = round(x) + 20
-    y = round(y) + 20
-    z = round(z) + 20
+    x = round(x) + padding
+    y = round(y) + padding
+    z = round(z) + padding
     w = round(w)
     h = round(h)
     d = round(d)
@@ -107,7 +118,7 @@ export function sculpt(build: (pen: Pen) => void): Mesh {
       }
     }
   }
-  return { faces, size, radius }
+  return { faces, size, center: center.map((n) => n - padding) as Vec, radius }
 }
 
 type Pen = {

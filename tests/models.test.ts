@@ -56,7 +56,8 @@ test('the suggested 3D model follows the device name', () => {
 test('a named finish takes precedence over the suggested device color', () => {
   assert.equal(suggestFinish('Rose gold iPad', 'tablet'), 'pink')
   assert.equal(suggestFinish('Steam Deck OLED', 'handheld'), 'graphite')
-  assert.equal(suggestFinish('Nintendo Switch 2', 'handheld'), 'ice')
+  assert.equal(suggestFinish('Nintendo Switch', 'handheld'), 'ice')
+  assert.equal(suggestFinish('Nintendo Switch 2', 'handheld'), 'graphite')
   assert.equal(suggestFinish('White Nintendo Switch', 'handheld'), 'pearl')
   assert.equal(suggestFinish('Redmi Note 14', 'phone'), 'blue')
   assert.equal(suggestFinish('Midnight Macbook Air', 'laptop'), 'graphite')

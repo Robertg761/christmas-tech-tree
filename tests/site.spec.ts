@@ -18,7 +18,7 @@ test('share, reload, visit the public profile, edit, remove', async ({ page: p, 
   await expect(p.getByText('Your first gift goes here')).toBeVisible()
   await p.getByRole('dialog').getByText('Add my tech').click()
   await p.getByPlaceholder('e.g. Steam Deck OLED').fill('Luna’s Steam Deck OLED')
-  await expect(p.getByLabel('3D model', { exact: true })).toHaveValue('handheld')
+  await expect(p.getByRole('button', { name: /^3D model/ })).toContainText('Steam Deck OLED')
   await expect(p.getByRole('radio', { name: 'Graphite' })).toBeChecked()
   await p.getByRole('radio', { name: 'Sky' }).check()
   await p.getByPlaceholder('e.g. Steam Deck OLED').fill('Luna’s Steam Deck')
@@ -88,7 +88,7 @@ test('share, reload, visit the public profile, edit, remove', async ({ page: p, 
 
 test('rotate the model by dragging and keyboard, reset, page and toggle snow', async ({ page: p }) => {
   await load(p)
-  await button(p, 'Inspect Pocket arcade').click()
+  await button(p, 'Inspect Nintendo Switch').click()
   const canvas = p.locator('.viewer canvas')
   const source = async () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL())
   const rest = await source()
@@ -109,7 +109,7 @@ test('rotate the model by dragging and keyboard, reset, page and toggle snow', a
   await button(p, 'Auto-rotate').click()
   await expect(button(p, 'Pause rotation')).toBeVisible()
   await button(p, 'Next device').click()
-  await expect(p.locator('.description h3')).toHaveText('Midnight phone')
+  await expect(p.locator('.description h3')).toHaveText('iPhone Duo')
   await p.keyboard.press('Escape')
   await expect(p.getByRole('dialog')).toHaveCount(0)
   await button(p, 'Turn off snow').click()
@@ -209,4 +209,196 @@ test('check key interactive views for accessibility violations', async ({ page: 
       )
   }
   expect(problems).toEqual([])
+})
+
+test('iPhone Duo can fold and unfold, and custom nicknames keep the chosen model and opt-in profile links', async ({
+  page: p,
+  browser,
+}) => {
+  const errors: string[] = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  await load(p)
+  await button(p, 'Add my tech').click()
+  const field = p.locator('#device-name')
+  await field.fill('iPhone Duo')
+  await expect(p.locator('#choose-model')).toContainText('iPhone Duo')
+  const image = p.locator('.viewer canvas')
+  await expect(image).toHaveAttribute('data-model', 'duo')
+  const source = () => image.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  const openImage = await source()
+  await button(p, 'Fold').click()
+  await expect.poll(source).not.toBe(openImage)
+  const folded = await source()
+  await button(p, 'Unfold').click()
+  await expect.poll(source).toBe(openImage)
+  await field.fill('Holiday surprise')
+  await expect(image).toHaveAttribute('data-model', 'other')
+  await p.locator('#choose-model').click()
+  await p.getByRole('searchbox').fill('iphone duo')
+  await p.locator('.gallery-item').filter({ hasText: 'iPhone Duo' }).click()
+  await expect(field).toHaveValue('Holiday surprise')
+  await expect(image).toHaveAttribute('data-model', 'duo')
+  await p.getByRole('button', { name: /Profile tags/ }).click()
+  await p.getByLabel('X handle').fill('@winter_dev')
+  await p.getByLabel('GitHub handle').fill('https://example.org/snow')
+  await button(p, 'Add to tree').click()
+  await expect(p.getByRole('alert')).toContainText('valid GitHub username')
+  await p.getByLabel('GitHub handle').fill('https://github.com/winter-code/')
+  await button(p, 'Add to tree').click()
+  await expect(p.getByText('Added to the tree!')).toBeVisible()
+  await expect(image).toHaveAttribute('data-model', 'duo')
+  await expect(p.locator('.profile-links a')).toHaveCount(2)
+  const other = await browser.newPage()
+  try {
+    await other.goto(p.url())
+    await expect(other.locator('.viewer canvas')).toHaveAttribute('data-model', 'duo')
+    await expect(other.locator('.description h3')).toHaveText('Holiday surprise')
+    await expect(other.locator('.category')).toContainText('iPhone Duo')
+    await expect(other.getByRole('link', { name: 'X profile @winter_dev' })).toHaveAttribute(
+      'href',
+      'https://x.com/winter_dev',
+    )
+    await expect(other.getByRole('link', { name: 'GitHub profile @winter-code' })).toHaveAttribute(
+      'href',
+      'https://github.com/winter-code',
+    )
+    await expect(button(other, 'Edit')).toHaveCount(0)
+    await button(other, 'Fold').click()
+    await expect(button(other, 'Unfold')).toBeVisible()
+    await button(other, 'Show on tree').click()
+    await expect(other.locator('.highlighted canvas')).toHaveAttribute('data-model', 'duo')
+    await button(other, 'All tech').click()
+    await other.getByRole('searchbox').fill('@winter_dev')
+    await expect(other.locator('.gallery-item')).toHaveCount(1)
+    await other.getByRole('searchbox').fill('iPhone Duo')
+    await expect(other.locator('.gallery-item canvas')).toHaveAttribute('data-model', 'duo')
+  } finally {
+    await other.close()
+  }
+  await button(p, 'Edit').click()
+  await expect(image).toHaveAttribute('data-model', 'duo')
+  expect(await source()).not.toBe(folded)
+  await p.getByLabel('GitHub handle').fill('')
+  await p.getByLabel('X handle').fill('')
+  await field.fill('My iPhone Duo')
+  await button(p, 'Save changes').click()
+  await expect(p.getByText('Changes saved!')).toBeVisible()
+  await p.reload()
+  await expect(image).toHaveAttribute('data-model', 'duo')
+  await expect(p.locator('.profile-links a')).toHaveCount(0)
+  await button(p, 'Remove device').click()
+  await button(p, 'Remove').click()
+  await expect(p.getByText('Your first gift goes here')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('identical MacBook Airs reveal different RAM on hover, focus and hold, with searchable profile tags', async ({
+  page: p,
+}) => {
+  const data: Device[] = [16, 32, 64].map((ram, i) => ({
+    kind: 'laptop',
+    finish: 'silver',
+    name: i === 2 ? 'MacBook Pro' : 'MacBook Air',
+    id: 'air-' + i,
+    owner: 'person-' + i,
+    author: ['Sam', 'Dev', 'Rob'][i],
+    createdAt: 1,
+    updatedAt: 1,
+    tags: i === 1 ? { github: 'snow-dev', x: 'snowday' } : undefined,
+    note: '',
+    specs: [
+      { label: 'Chip', value: 'M4' },
+      { label: 'Storage', value: '512 GB' },
+      { label: 'Graphics', value: 'Integrated' },
+      { label: 'Keyboard', value: 'US' },
+      { label: 'Display', value: '13.6-inch' },
+      { label: i === 0 ? 'Memory' : 'RAM', value: ram + ' GB' },
+    ],
+  }))
+  await p.route('**/api/tree', (route) => route.fulfill({ json: { devices: data, me: 'visitor' } }))
+  await load(p)
+  const items = p.locator('.ornament')
+  const tip = p.getByRole('tooltip')
+  for (const [i, n] of [16, 32, 64, 16].entries()) {
+    const item = items.nth(i % 3)
+    await item.hover()
+    await expect(tip).toContainText(n + ' GB')
+    await expect(tip).toContainText(i === 2 ? 'MacBook Pro' : 'MacBook Air')
+    await expect(item.locator('canvas')).toHaveAttribute('data-model', i === 2 ? 'mbPro' : 'mbAir')
+    if (n === 32) {
+      await expect(tip).toContainText('@snow-dev')
+      await expect(tip).toContainText('@snowday')
+    }
+    const box = await tip.boundingBox()
+    const viewport = p.viewportSize()!
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+  }
+  await p.mouse.move(0, 0)
+  await expect(tip).toHaveCount(0)
+  await p.keyboard.press('Tab')
+  await items.nth(1).focus()
+  await expect(tip).toContainText('32 GB')
+  await p.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+  const first = items.first()
+  await first.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 5, isPrimary: true })
+  await expect(tip).toContainText('16 GB')
+  await first.dispatchEvent('pointerup', { pointerType: 'touch', pointerId: 5, isPrimary: true })
+  await first.dispatchEvent('click', { detail: 1 })
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+  await expect(tip).toContainText('16 GB')
+  await button(p, 'All tech').click()
+  const results = p.locator('.gallery-item')
+  await expect(results.nth(0)).toContainText('16 GB RAM')
+  await expect(results.nth(1)).toContainText('32 GB RAM')
+  await results.nth(0).hover()
+  await expect(tip).toContainText('16 GB')
+  await results.nth(1).hover()
+  await expect(tip).toContainText('32 GB')
+  await p.getByRole('searchbox').fill('MacBook Air 32GB')
+  await expect(results).toHaveCount(1)
+  await expect(results).toContainText('Dev')
+  await p.getByRole('searchbox').fill('@snow-dev')
+  await expect(results).toHaveCount(1)
+  await results.click()
+  await expect(p.locator('.description dd').last()).toHaveText('32 GB')
+})
+
+test('quick RAM entry publishes exact values on the ornament and retains generic choices', async ({
+  page: p,
+}) => {
+  await load(p)
+  await button(p, 'Add my tech').click()
+  await p.locator('#device-name').fill('MacBook Air')
+  const preview = p.locator('.viewer canvas')
+  await expect(preview).toHaveAttribute('data-model', 'mbAir')
+  await p.getByRole('button', { name: /Specs & note/ }).click()
+  await button(p, '32 GB').click()
+  await expect(p.getByLabel('Spec 1 value')).toHaveValue('32 GB')
+  await button(p, '16 GB').click()
+  await expect(p.getByLabel('Spec 1 value')).toHaveValue('16 GB')
+  await button(p, 'Display').click()
+  await p.getByLabel('Spec 2 value').fill('15-inch')
+  await expect(preview).toHaveAttribute('data-variant', 'large')
+  await button(p, 'Add to tree').click()
+  await expect(p.getByText('Added to the tree!')).toBeVisible()
+  await button(p, 'Show on tree').click()
+  await p.locator('.highlighted').hover()
+  await expect(p.getByRole('tooltip')).toContainText('16 GB')
+  await p.locator('.highlighted').click()
+  await button(p, 'Edit').click()
+  await p.locator('#choose-model').click()
+  await p.getByLabel('Filter models').selectOption('generic')
+  await p.getByRole('searchbox').fill('Laptop')
+  await p.locator('.gallery-item').first().click()
+  await expect(preview).toHaveAttribute('data-model', 'laptop')
+  await button(p, 'Save changes').click()
+  await expect(p.getByText('Changes saved!')).toBeVisible()
+  await p.reload()
+  await expect(preview).toHaveAttribute('data-model', 'laptop')
+  await button(p, 'Remove device').click()
+  await button(p, 'Remove').click()
+  await expect(p.getByText('Your first gift goes here')).toBeVisible()
 })

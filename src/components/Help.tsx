@@ -13,8 +13,8 @@ export function Help({ close, add }: { close: () => void; add: () => void }) {
           <div>
             <h3>Hang your gift</h3>
             <p>
-              Enter a device name, choose a 3D model and pick a color. Add a nickname, specs or a note if you
-              like.
+              Type the exact model or browse the 3D collection. Add a color, specs, a note or optional X and
+              GitHub tags.
             </p>
           </div>
         </section>
@@ -25,8 +25,8 @@ export function Help({ close, add }: { close: () => void; add: () => void }) {
           <div>
             <h3>Explore the tree</h3>
             <p>
-              Select a device to spin it, zoom in or see its specs. Open a name to see that person’s
-              collection. Example gifts fill unused spots.
+              Hover or press and hold for specs. Open a gift to rotate, zoom or fold it. Select the owner’s
+              name to see their collection. Example gifts fill empty spots.
             </p>
           </div>
         </section>
@@ -37,8 +37,8 @@ export function Help({ close, add }: { close: () => void; add: () => void }) {
           <div>
             <h3>Find your tech</h3>
             <p>
-              Everything you share is public. A cookie keeps your edit and remove controls in this browser.
-              Clearing it means losing that access.
+              Details and profile links are public. Tags are self-reported. A cookie keeps your edit and
+              remove controls in this browser. Clearing it means losing that access.
             </p>
           </div>
         </section>
