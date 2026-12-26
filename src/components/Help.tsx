@@ -25,8 +25,8 @@ export function Help({ close, add, compare }: { close: () => void; add: () => vo
           <div>
             <h3>Explore the tree</h3>
             <p>
-              Hover or press and hold for specs. Open a gift to rotate, zoom or fold it. Select the owner’s
-              name to see their collection. Example gifts fill empty spots.
+              New gifts appear live. Zoom in and drag to explore. Hover or hold for specs, then open a gift to
+              rotate it or visit its owner’s collection.
             </p>
             <button type="button" className="compare-link" onClick={compare}>
               Compare example gifts <Icon name="next" size={13} />

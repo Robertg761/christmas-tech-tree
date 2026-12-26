@@ -316,3 +316,50 @@ export function tree() {
   glow(116, 39, 16, '#ffc42b', 0.76)
   b.save('tree')
 }
+
+// Repeat the same brushwork at branch scale. Wrap the edges before saving so
+// the backdrop stays continuous when visitors pan deep into a large tree.
+export function branchDetail() {
+  const w = 352,
+    h = 256,
+    pad = 80
+  const b = brushes(w + 2 * pad, h + 2 * pad, 95492)
+  const { rand, pick, line, dot, glow, rect } = b
+  for (let layer = 0; layer < 3; layer++) {
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < 8; col++) {
+        const x = pad + ((col + 0.5) * w) / 8 + rand(-16, 16)
+        const y = pad + ((row + 0.5) * h) / 7 + rand(-15, 15)
+        const dir = col % 2 === 0 ? -1 : 1
+        bough(
+          b,
+          [x, y - 20],
+          [x + dir * rand(31, 52), y + rand(5, 16)],
+          rand(12, 17),
+          1.6 + layer * 0.66 + rand(-0.4, 0.4),
+          layer === 2 && rand() < 0.14,
+        )
+      }
+    }
+  }
+  for (const row of [42, 174]) {
+    const path = (x: number) => row + 17 * sin((x * 2 * PI) / w) + 8 * sin((x * 4 * PI) / w + 0.5)
+    for (let i = 0; i < w; i++) {
+      rect(i + pad, pad + path(i), 1, 2, '#05251e')
+      dot(i + pad, pad + path(i), i % 5 === 0 ? '#df9a40' : '#88582a')
+    }
+    for (let i = 8; i < w; i += 16) {
+      const x = i + pad,
+        y = pad + path(i)
+      const [halo, color, core] = pick(bulbColors)
+      line(x, y + 1, x, y + 3, '#3b2b26')
+      rect(x - 1, y + 3, 3, 4, color)
+      rect(x, y + 3, 1, 3, core)
+      glow(x, y + 4, 10, halo, 0.7)
+    }
+  }
+  const tile = brushes(w, h, 17)
+  tile.rect(0, 0, w, h, pine[1])
+  for (const dx of [-w, w, 0]) for (const dy of [-h, h, 0]) tile.ctx.drawImage(b.canvas, dx - pad, dy - pad)
+  tile.save('branches')
+}

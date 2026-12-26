@@ -49,6 +49,10 @@ export function Sprite({
       target = e.type === 'pointerenter' && !reduce.matches ? 1 : 0
       if (!frame && target !== amount) frame = requestAnimationFrame(animate)
     }
+    if (button.matches(':hover') && !reduce.matches && matchMedia('(hover:hover)').matches) {
+      target = 1
+      frame = requestAnimationFrame(animate)
+    }
     button.addEventListener('pointerenter', hover)
     button.addEventListener('pointerleave', hover)
     return () => {

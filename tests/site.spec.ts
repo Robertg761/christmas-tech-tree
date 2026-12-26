@@ -4,10 +4,16 @@ import type { Device } from '../src/lib/devices'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 async function load(p: Page) {
-  const ready = p.waitForResponse((r) => r.url().endsWith('/api/tree'))
-  await p.goto('/')
-  expect((await ready).ok()).toBe(true)
-  await expect(p.locator('.ornament').first()).toBeVisible()
+  await p.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(p.locator('.tree-scene')).toHaveAttribute('data-loaded', 'true')
+}
+
+// Exercise the snapshot fallback, too. Simulated gifts remain in the browser.
+async function fixture(p: Page, devices: object[]) {
+  await p.route('**/api/live*', (route) => route.abort())
+  await p.route('**/api/tree*', (route) =>
+    route.fulfill({ json: { devices, removed: [], version: devices.length, me: 'visitor' } }),
+  )
 }
 
 test('share, reload, visit the public profile, edit, remove', async ({ page: p, browser }) => {
@@ -34,6 +40,9 @@ test('share, reload, visit the public profile, edit, remove', async ({ page: p, 
   await p.getByRole('textbox', { name: /Gift note/ }).fill('The whole family plays together.')
   await button(p, 'Add to tree').click()
   await expect(p.getByText('Added to the tree!')).toBeVisible()
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+  await expect(p.locator('.ornament.highlighted')).toHaveAccessibleName('Inspect Luna’s Steam Deck OLED')
+  await button(p, 'View gift').click()
   await expect(p.getByText('Blue shell')).toBeVisible()
   await expect(button(p, 'Edit')).toBeVisible()
   const url = p.url()
@@ -46,6 +55,7 @@ test('share, reload, visit the public profile, edit, remove', async ({ page: p, 
   await p.getByPlaceholder('e.g. Steam Deck OLED').fill('Travel camera')
   await button(p, 'Add to tree').click()
   await expect(p.getByText('Added to the tree!')).toBeVisible()
+  await button(p, 'View gift').click()
   const other = await browser.newPage()
   try {
     await other.goto(url)
@@ -88,7 +98,8 @@ test('share, reload, visit the public profile, edit, remove', async ({ page: p, 
 
 test('rotate the model by dragging and keyboard, reset, page and toggle snow', async ({ page: p }) => {
   await load(p)
-  await button(p, 'Inspect Nintendo Switch').click()
+  await button(p, 'See examples').click()
+  await p.locator('.gallery-item').getByText('Nintendo Switch', { exact: true }).click()
   const canvas = p.locator('.viewer canvas')
   const source = async () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL())
   const rest = await source()
@@ -109,7 +120,7 @@ test('rotate the model by dragging and keyboard, reset, page and toggle snow', a
   await button(p, 'Auto-rotate').click()
   await expect(button(p, 'Pause rotation')).toBeVisible()
   await button(p, 'Next device').click()
-  await expect(p.locator('.description h3')).toHaveText('iPhone Duo')
+  await expect(p.locator('.description h3')).toHaveText('Nintendo Switch OLED')
   await p.keyboard.press('Escape')
   await expect(p.getByRole('dialog')).toHaveCount(0)
   await button(p, 'Turn off snow').click()
@@ -128,16 +139,20 @@ test('older gifts remain reachable as the tree grows', async ({ page: p }) => {
       expect(response.ok()).toBe(true)
       devices.push((await response.json()).device)
     }
-    await p.reload()
+    await expect(p.locator('.tree-scene')).toHaveAttribute('data-connection', 'live')
     await expect(button(p, 'Inspect Gift 8')).toBeVisible()
-    await button(p, 'Next branches').click()
+    await expect(p.locator('.ornament')).toHaveCount(9)
     await expect(button(p, 'Inspect Gift 0')).toBeVisible()
     await button(p, 'All tech').click()
     await expect(p.locator('.gallery-item')).toHaveCount(9)
     await p.locator('.gallery-item').first().click()
     await button(p, 'Show on tree').click()
     await expect(p.locator('.highlighted')).toHaveAccessibleName('Inspect Gift 8')
-    await expect(p.getByText('Branch 1 of 2')).toBeVisible()
+    await expect(p.locator('.tree-status')).toContainText('9 gifts')
+    await button(p, 'Explore tree').click()
+    await expect(button(p, 'Inspect Gift 0')).toBeVisible()
+    await button(p, 'Fit whole tree').click()
+    await expect(button(p, 'Inspect Gift 8')).toBeVisible()
     await p.setViewportSize({ width: 320, height: 568 })
     await button(p, 'My tech').click()
     await expect(p.locator('.gallery-item')).toHaveCount(9)
@@ -162,10 +177,10 @@ test('keep the search, category and list position while inspecting a selection',
     note: '',
     kind: index % 3 === 0 ? 'camera' : 'laptop',
     finish: 'silver',
-    createdAt: index,
-    updatedAt: index,
+    createdAt: 500 - index,
+    updatedAt: 500 - index,
   }))
-  await p.route('**/api/tree', (route) => route.fulfill({ json: { devices, me: 'other' } }))
+  await fixture(p, devices)
   await p.reload()
   await button(p, 'All tech').click()
   await p.getByRole('searchbox').fill('noel')
@@ -226,7 +241,7 @@ test('the example gallery compares matching Airs with a Pro without adding devic
     createdAt: 1,
     updatedAt: 1,
   }
-  await p.route('**/api/tree', (route) => route.fulfill({ json: { devices: [device], me: 'visitor' } }))
+  await fixture(p, [device])
   await load(p)
   await button(p, 'How it works').click()
   await button(p, 'Compare example gifts').click()
@@ -264,8 +279,7 @@ test('the example gallery compares matching Airs with a Pro without adding devic
   await button(p, 'All tech').click()
   await expect(tiles).toHaveCount(1)
   await expect(tiles).toContainText('Local device')
-  // Following a direct link to the 16 GB Air should keep the gallery order,
-  // even when its 32 GB counterpart is already on the tree.
+  // Direct links to an example stay in the separate comparison gallery.
   await p.goto('/#tech/example-air-16')
   await expect(button(p, 'Back')).toHaveCount(0)
   await button(p, 'Next device').click()
@@ -309,6 +323,8 @@ test('iPhone Duo can fold and unfold, and custom nicknames keep the chosen model
   await p.getByLabel('GitHub handle').fill('https://github.com/winter-code/')
   await button(p, 'Add to tree').click()
   await expect(p.getByText('Added to the tree!')).toBeVisible()
+  await expect(p.locator('.highlighted canvas')).toHaveAttribute('data-model', 'duo')
+  await button(p, 'View gift').click()
   await expect(image).toHaveAttribute('data-model', 'duo')
   await expect(p.locator('.profile-links a')).toHaveCount(2)
   const other = await browser.newPage()
@@ -365,8 +381,8 @@ test('identical MacBook Airs reveal different RAM on hover, focus and hold, with
     id: 'air-' + i,
     owner: 'person-' + i,
     author: ['Sam', 'Dev', 'Rob'][i],
-    createdAt: 1,
-    updatedAt: 1,
+    createdAt: 10 - i,
+    updatedAt: 10 - i,
     tags: i === 1 ? { github: 'snow-dev', x: 'snowday' } : undefined,
     note: '',
     specs: [
@@ -378,7 +394,7 @@ test('identical MacBook Airs reveal different RAM on hover, focus and hold, with
       { label: i === 0 ? 'Memory' : 'RAM', value: ram + ' GB' },
     ],
   }))
-  await p.route('**/api/tree', (route) => route.fulfill({ json: { devices: data, me: 'visitor' } }))
+  await fixture(p, data)
   await load(p)
   const items = p.locator('.ornament')
   const tip = p.getByRole('tooltip')
@@ -447,7 +463,7 @@ test('quick RAM entry publishes exact values on the ornament and retains generic
   await expect(preview).toHaveAttribute('data-variant', 'large')
   await button(p, 'Add to tree').click()
   await expect(p.getByText('Added to the tree!')).toBeVisible()
-  await button(p, 'Show on tree').click()
+  await expect(p.locator('.highlighted')).toHaveCount(1)
   await p.locator('.highlighted').hover()
   await expect(p.getByRole('tooltip')).toContainText('16 GB')
   await p.locator('.highlighted').click()

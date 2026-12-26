@@ -124,9 +124,7 @@ img {
 .topbar nav,
 .nav-button,
 .tool,
-.primary,
-.hint,
-.pages {
+.primary {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -460,28 +458,8 @@ h1 span {
     transform: scale(1);
   }
 }
-.hint,
-.pages {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  height: 40px;
-  white-space: nowrap;
-  font: 600 clamp(13px, 1.05vw, 18px)/1.2 var(--sans);
-  color: #f0f4ff;
-  text-shadow: 0 2px 1px #203360;
-}
-.hint svg {
-  margin-right: 0.64em;
-  color: #ffdd79;
-  filter: drop-shadow(1px 2px #0c1c43);
-}
 .touch-tip {
   display: none;
-}
-.pages {
-  gap: 14px;
 }
 .flip {
   transform: scaleX(-1);
@@ -584,11 +562,6 @@ h1 span {
     top: 42%;
     right: 1.7%;
   }
-  .hint,
-  .pages {
-    top: 99%;
-    font-size: 13px;
-  }
 }
 @media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1/1) and (min-width: 620px) {
   .scene {
@@ -660,15 +633,6 @@ h1 span {
   .moon {
     top: 17%;
   }
-  .hint,
-  .pages {
-    font-size: 12px;
-    height: 32px;
-  }
-  .pages .tool {
-    width: 30px;
-    height: 30px;
-  }
 }
 @media (max-width: 580px) {
   .nav-button svg {
@@ -732,16 +696,6 @@ h1 span {
   }
   .topbar {
     padding-top: 10px;
-  }
-  .hint,
-  .pages {
-    height: 32px;
-    top: 98.5%;
-    font-size: 12px;
-  }
-  .pages .tool {
-    width: 30px;
-    height: 30px;
   }
 }
 .ornament.highlighted {

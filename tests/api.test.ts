@@ -9,13 +9,14 @@ import { once } from 'node:events'
 import { handle } from '../server/tree.ts'
 import { emptyTree, modify, type Tree } from '../server/store.ts'
 import { fileStore } from '../server/local.ts'
+import { snapshotRepository } from '../server/repository.ts'
 import { validate } from '../server/validate.ts'
 
 const sample = { name: 'Handheld', kind: 'handheld', finish: 'ice', author: ' Sam ' }
 
 async function setup() {
   const dir = mkdtempSync(join(tmpdir(), 'tech-tree-'))
-  const store = fileStore(dir)
+  const store = snapshotRepository(fileStore(dir))
   const server = createServer((req, res) => void handle(req, res, store)).listen(0, '127.0.0.1')
   await once(server, 'listening')
   const address = server.address()

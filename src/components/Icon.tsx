@@ -1,4 +1,5 @@
 const glyphs = {
+  expand: 'M1 1h6v2H3v4H1zm8 0h6v6h-2V3H9zM1 9h2v4h4v2H1zm12 0h2v6H9v-2h4z',
   plus: 'M7 2h2v5h5v2H9v5H7V9H2V7h5z',
   minus: 'M2 7h12v2H2z',
   grid: 'M1 1h6v6H1zm2 2v2h2V3zm6-2h6v6H9zm2 2v2h2V3zM1 9h6v6H1zm2 2v2h2v-2zm6-2h6v6H9zm2 2v2h2v-2z',

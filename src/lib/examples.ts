@@ -74,8 +74,8 @@ const keyboard = example('keyboard', 'Keychron K2', 'violet', {
   Keycaps: 'Custom lilac',
 })
 
-// These eight samples fill unoccupied branches. They never enter the community
-// store or count as visitors. Extra configurations stay in the example gallery.
+// The postcard illustration uses these eight models. All examples live in
+// their own comparison gallery, separate from the shared tree.
 export const examples = [headphones, handheld, phone, controller, camera, laptop, watch, keyboard]
 
 export const exampleGallery = [

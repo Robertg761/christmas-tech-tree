@@ -1,21 +1,45 @@
-import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { Device, TreeState } from '../src/lib/devices.js'
-import { modify, Problem, type Store, type Tree } from './store.js'
+import { Problem } from './store.js'
 import { fields, validate } from './validate.js'
+import { batch, pageSize, type Command, type Repository } from './repository.js'
+import { newest } from '../src/lib/updates.js'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const maxRequest = 32 * 1024
-const tenMinutes = 600_000
+
 const digest = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 32)
 
-function limit(tree: Tree, ip: string, time: number) {
-  // This short-lived bucket never records a raw visitor address.
-  const key = createHmac('sha256', tree.salt).update(ip).digest('hex').slice(0, 24)
-  tree.activity = tree.activity.filter((item) => item.time > time - tenMinutes)
-  if (tree.activity.filter((item) => item.key === key).length >= 70)
-    throw new Problem(429, 'A lot of changes came in at once. Please try again in a few minutes.')
-  tree.activity.push({ key, time })
+export function identity(req: IncomingMessage, res: ServerResponse) {
+  const secure = !!process.env.VERCEL || req.headers['x-forwarded-proto'] === 'https'
+  const cookieName = (secure ? '__Host-' : '') + 'unboxed'
+  const cookie = req.headers.cookie
+    ?.split(';')
+    .map((s) => s.trim())
+    .find((s) => s.startsWith(cookieName + '='))
+    ?.slice(cookieName.length + 1)
+  const current = cookie && /^[a-f0-9]{64}$/.test(cookie) ? cookie : null
+  const session = current ?? randomBytes(32).toString('hex')
+  const me = digest('owner/' + session)
+  if (!current && (req.method === 'GET' || req.method === 'HEAD'))
+    res.setHeader(
+      'Set-Cookie',
+      cookieName +
+        '=' +
+        session +
+        '; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax' +
+        (secure ? '; Secure' : ''),
+    )
+
+  return { me, secure, current: !!current }
+}
+
+export function cursor(req: IncomingMessage) {
+  const after = new URL(req.url || '/', 'http://localhost').searchParams.get('after')
+  if (after === null) return undefined
+  const n = Number(after)
+  if (!Number.isSafeInteger(n) || n < 0) throw new Problem(400, 'Invalid tree revision.')
+  return n
 }
 
 async function getBody(req: IncomingMessage) {
@@ -39,7 +63,7 @@ async function getBody(req: IncomingMessage) {
   }
 }
 
-export async function handle(req: IncomingMessage, res: ServerResponse, store: Store) {
+export async function handle(req: IncomingMessage, res: ServerResponse, store: Repository) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0')
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -49,28 +73,14 @@ export async function handle(req: IncomingMessage, res: ServerResponse, store: S
   }
   try {
     const method = req.method
-    const secure = !!process.env.VERCEL || req.headers['x-forwarded-proto'] === 'https'
-    const cookieName = (secure ? '__Host-' : '') + 'unboxed'
-    const cookie = req.headers.cookie
-      ?.split(';')
-      .map((s) => s.trim())
-      .find((s) => s.startsWith(cookieName + '='))
-      ?.slice(cookieName.length + 1)
-    const current = cookie && /^[a-f0-9]{64}$/.test(cookie) ? cookie : null
-    const session = current ?? randomBytes(32).toString('hex')
-    const me = digest('owner/' + session)
+
+    const { me, secure, current } = identity(req, res)
     if (method === 'GET' || method === 'HEAD') {
-      const { tree } = await store.read()
-      if (!current)
-        res.setHeader(
-          'Set-Cookie',
-          cookieName +
-            '=' +
-            session +
-            '; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax' +
-            (secure ? '; Secure' : ''),
-        )
-      return json(200, { devices: tree.devices, me } satisfies TreeState)
+      const after = cursor(req) ?? 0
+      const rows = await store.changes(after, pageSize + 1)
+      const data = batch(rows.slice(0, pageSize), after)
+      data.devices.sort(newest)
+      return json(200, { ...data, more: rows.length > pageSize, me })
     }
     if (!['POST', 'PUT', 'DELETE'].includes(method ?? '')) {
       res.setHeader('Allow', 'GET, HEAD, POST, PUT, DELETE')
@@ -95,37 +105,14 @@ export async function handle(req: IncomingMessage, res: ServerResponse, store: S
         req.socket.remoteAddress ||
         'local',
     ).split(',')[0]
-    const result = await modify(store, (tree) => {
-      const existing = tree.devices.find((entry) => entry.id === id)
-      const now = Date.now()
-      if (method === 'POST' && details) {
-        if (existing) {
-          if (existing.owner === me) return { device: existing }
-          throw new Problem(409, 'Please reopen the form to get a new device ID.')
-        }
-        limit(tree, address, now)
-        if (tree.devices.filter((t) => t.owner === me && now - t.createdAt < tenMinutes).length >= 15) {
-          throw new Problem(429, 'You’ve added 15 devices. Wait a few minutes before sharing another.')
-        }
-        const device: Device = { ...details, owner: me, id, createdAt: now, updatedAt: now }
-        tree.devices.unshift(device)
-      } else {
-        if (!existing) throw new Problem(404, 'This device has been removed.')
-        if (existing.owner !== me)
-          throw new Problem(403, 'Only the person who added this device can change it.')
-        if (body.updatedAt !== existing.updatedAt)
-          throw new Problem(409, 'This device changed. Refresh the tree before saving again.')
-        limit(tree, address, now)
-        if (method === 'DELETE') {
-          tree.devices = tree.devices.filter((entry) => entry.id !== id)
-          return { removed: id }
-        }
-        Object.assign(existing, details, { updatedAt: Math.max(existing.updatedAt + 1, now) })
-      }
-      // Keep the full public tree safely below a single serverless response.
-      if (Buffer.byteLength(JSON.stringify(tree.devices)) > 3_500_000)
-        throw new Problem(507, 'The tree is full. Please try again later.')
-      return { device: tree.devices.find((entry) => entry.id === id)! }
+
+    const result = await store.write({
+      method: method as Command['method'],
+      id,
+      owner: me,
+      ip: address,
+      details,
+      updatedAt: body.updatedAt,
     })
     return json(method === 'POST' ? 201 : 200, result)
   } catch (error) {

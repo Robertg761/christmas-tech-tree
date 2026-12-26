@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './components/Icon'
 import { Tree } from './components/Tree'
-import { pageSize, branches } from './lib/branches'
 import { Winter } from './components/Winter'
 import { AddButton, Panel } from './components/Panel'
 import { Gallery } from './components/Gallery'
@@ -14,6 +13,7 @@ import { matches } from './lib/filters'
 import { exampleGallery } from './lib/examples'
 import type { Device } from './lib/devices'
 import './panels.css'
+import './tree.css'
 
 function loadSnow() {
   try {
@@ -24,28 +24,23 @@ function loadSnow() {
 }
 export function App() {
   const [snow, setSnow] = useState(loadSnow)
-  const [page, setPage] = useState(0)
+  const [added, setAdded] = useState('')
   const [highlight, setHighlight] = useState('')
   const [notice, setNotice] = useState('')
   const { route, back, navigate, close, gallery, filters } = useNavigation()
-  const { me, devices, loading, error, save, refresh, remove } = useCommunity()
+  const { me, devices, loading, error, connection, save, refresh, remove } = useCommunity()
   const [view, id] = route.split('/')
   const selected = devices.find((d) => d.id === id) || exampleGallery.find((d) => d.id === id)
   const examplesOnly = view === 'examples'
   const mine = view === 'mine' || (view === 'person' && id === me)
   const owner = mine ? me || undefined : view === 'person' ? id : undefined
-  const safePage = Math.min(page, Math.max(0, Math.ceil(devices.length / pageSize) - 1))
   const goBack = back ? () => history.back() : undefined
   const open = (next: Route, replace = false) => {
     setNotice('')
     navigate(next, replace)
   }
   const locate = (d: Device) => {
-    const index = devices.findIndex((item) => item.id === d.id)
-    if (index !== -1) {
-      setPage(Math.floor(index / pageSize))
-      setHighlight(d.id)
-    }
+    if (!d.example) setHighlight(d.id)
     close()
   }
   const add = () => open('new')
@@ -55,12 +50,19 @@ export function App() {
   useEffect(() => {
     if (route) {
       setHighlight('')
+      setAdded('')
       return
     }
     if (!highlight) return
-    const timer = setTimeout(() => setHighlight(''), 3900)
+    const timer = setTimeout(
+      () => {
+        setHighlight('')
+        setAdded('')
+      },
+      added ? 10000 : 5300,
+    )
     return () => clearTimeout(timer)
-  }, [route, highlight])
+  }, [route, highlight, added])
   useEffect(() => {
     if (!route) setNotice('')
     document.title =
@@ -86,25 +88,25 @@ export function App() {
         loading={loading}
         save={async (details, key, previous) => {
           const item = await save(details, key, previous)
-          if (!previous) setPage(0)
-          setNotice(previous ? 'Changes saved!' : 'Added to the tree!')
-          if (previous && back === `tech/${item.id}`) history.back()
+          if (!previous) {
+            setAdded(item.id)
+            locate(item)
+            return
+          }
+          setNotice('Changes saved!')
+          if (back === `tech/${item.id}`) history.back()
           else navigate(`tech/${item.id}`, true)
         }}
       />
     )
   } else if (view === 'tech' && selected) {
     const collection = back === 'mine' ? me : back?.startsWith('person/') ? back.split('/')[1] : null
-    const treeItems = devices.length < pageSize ? branches(devices, 0) : devices
-    let devicesToShow = treeItems
-    if (collection) devicesToShow = devices.filter((d) => d.owner === collection)
-    else if (back === 'all' && devices.length) devicesToShow = devices
-    if (
-      selected.example &&
-      (back === undefined || back === 'examples' || !devicesToShow.some((d) => d.id === selected.id))
-    )
-      devicesToShow = exampleGallery
-    devicesToShow = matches(devicesToShow, filters)
+    const list = selected.example
+      ? exampleGallery
+      : collection
+        ? devices.filter((d) => d.owner === collection)
+        : devices
+    const devicesToShow = matches(list, filters)
     const i = devicesToShow.findIndex((d) => d.id === selected.id)
     const n = devicesToShow.length
     modal = (
@@ -144,6 +146,7 @@ export function App() {
         loading={!examplesOnly && loading}
         back={goBack}
         select={inspect}
+        compare={() => open('examples')}
         add={add}
       />
     )
@@ -234,7 +237,17 @@ export function App() {
         <p>Share the tech you got for Christmas and explore what everyone else unwrapped.</p>
         <AddButton onClick={add} />
       </div>
-      <Tree highlight={highlight} devices={devices} page={safePage} onPage={setPage} onSelect={inspect} />
+      <Tree
+        highlight={highlight}
+        devices={devices}
+        onSelect={inspect}
+        added={added}
+        connection={connection}
+        loading={loading}
+        blocked={!!route}
+        add={add}
+        compare={() => open('examples')}
+      />
       {error && !route && (
         <div className="offline" role="alert">
           Can’t load shared tech. <button onClick={refresh}>Retry</button>

@@ -2,7 +2,12 @@ import { randomBytes } from 'node:crypto'
 import type { Device } from '../src/lib/devices.js'
 
 export type Activity = { key: string; time: number }
-export type Tree = { devices: Device[]; activity: Activity[]; salt: string }
+export type Tree = {
+  devices: Device[]
+  activity: Activity[]
+  salt: string
+  revisions?: Record<string, number>
+}
 export type Snapshot = { tree: Tree; version: string | null }
 export type Store = {
   read(): Promise<Snapshot>

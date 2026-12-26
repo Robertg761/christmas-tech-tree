@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useId,
   useLayoutEffect,
   useRef,
@@ -31,7 +32,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(Math.max(min, n)
 // it above the finger whenever possible. The top layer escapes panel clips.
 function Preview({ anchor, device, peers, tipId }: PreviewProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const specs = summarySpecs(device, peers)
+  const specs = useMemo(() => summarySpecs(device, peers), [device, peers])
   const tags = profiles(device.tags)
   const model = device.model && isProduct(device.model) ? modelName(device.model) : ''
   useLayoutEffect(() => {
@@ -123,7 +124,7 @@ function Preview({ anchor, device, peers, tipId }: PreviewProps) {
   )
 }
 
-export function useGiftPreview(items: Device[]) {
+export function useGiftPreview(items: Device[], waitForMove = false) {
   const [active, setActive] = useState<Anchor>()
   const tipId = useId()
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -207,7 +208,7 @@ export function useGiftPreview(items: Device[]) {
     return {
       'aria-describedby': active?.id === d.id ? tipId : undefined,
       onPointerEnter: (e: PointerEvent<HTMLButtonElement>) => {
-        if (e.pointerType !== 'touch') show(e.currentTarget, 'pointer')
+        if (!waitForMove && e.pointerType !== 'touch') show(e.currentTarget, 'pointer')
       },
       onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => {
         if (e.pointerType !== 'touch') leave()
@@ -230,6 +231,10 @@ export function useGiftPreview(items: Device[]) {
         }, 390)
       },
       onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
+        // New arrivals, pan gestures and closing a dialog can all put a
+        // different button under a stationary cursor.
+        if (waitForMove && !e.buttons && e.pointerType !== 'touch' && active?.id !== d.id)
+          show(e.currentTarget, 'pointer')
         const start = finger.current
         if (start && Math.hypot(start.x - e.clientX, start.y - e.clientY) > 10) cancelHold()
       },
@@ -253,5 +258,5 @@ export function useGiftPreview(items: Device[]) {
   const device = active && items.find((d) => d.id === active.id)
   const preview =
     active && device ? <Preview anchor={active} device={device} peers={items} tipId={tipId} /> : null
-  return { preview, events }
+  return { preview, events, dismiss, activeId: device?.id }
 }

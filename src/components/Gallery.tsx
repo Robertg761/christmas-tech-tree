@@ -3,7 +3,6 @@ import { Search } from 'lucide-react'
 import { deviceTypes, kinds, type Device } from '../lib/devices'
 import { matches, type GalleryPosition } from '../lib/filters'
 import { rememberGallery } from '../lib/navigation'
-import { examples } from '../lib/examples'
 import { AddButton, CopyLink, Panel } from './Panel'
 import { Sprite } from './DeviceArt'
 import { useGiftPreview } from './GiftPreview'
@@ -23,6 +22,7 @@ type Props = {
   back?: () => void
   select: (d: Device) => void
   add: () => void
+  compare: () => void
 }
 export function Gallery({
   initial,
@@ -37,6 +37,7 @@ export function Gallery({
   back,
   select,
   add,
+  compare,
 }: Props) {
   const [q, setQ] = useState(initial?.q || '')
   const [kind, setKind] = useState(initial?.kind || 'all')
@@ -63,7 +64,7 @@ export function Gallery({
         : collection[0]?.author && collection[0].author !== 'Anonymous'
           ? collection[0].author + '’s tech'
           : 'Shared tech'
-  const list = owner || mine || collection.length ? collection : examples
+  const list = collection
   const filtered = matches(list, { q, kind })
   const { preview, events } = useGiftPreview(filtered.slice(0, limit))
   const categories = kinds.filter((k) => list.some((d) => d.kind === k))
@@ -120,12 +121,21 @@ export function Gallery({
         ) : !list.length ? (
           <div className="empty-state">
             <img src="/gift.png" width="76" alt="" />
-            <h3>{mine ? 'Your first gift goes here' : 'No devices here'}</h3>
+            <h3>
+              {mine ? 'Your first gift goes here' : owner ? 'No devices here' : 'The first branch is yours'}
+            </h3>
             <p>
               {mine
                 ? 'Add your Christmas tech to the tree. Your gifts will show up here in this browser.'
-                : 'This collection is empty.'}
+                : owner
+                  ? 'This collection is empty.'
+                  : 'No gifts yet. Share your Christmas tech to start the tree.'}
             </p>
+            {!mine && !owner && (
+              <button className="compare-link" onClick={compare}>
+                Compare example gifts <Icon name="next" size={13} />
+              </button>
+            )}
             {mine && (
               <AddButton
                 onClick={() => {
@@ -142,9 +152,6 @@ export function Gallery({
                 <span className="mouse-tip">Hover over a gift for specs.</span>
                 <span className="touch-tip">Press and hold a gift for specs.</span> Open it to explore in 3D.
               </p>
-            )}
-            {list === examples && (
-              <p className="example-note">These are example gifts. Be the first to add your tech!</p>
             )}
             {filtered.length ? (
               <div className="gallery-grid">

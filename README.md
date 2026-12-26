@@ -11,7 +11,9 @@ A shared pixel-art Christmas tree for the tech people unwrapped. Pick a device o
 - **Add my tech** takes an exact device name. Try “iPhone Duo” or “MacBook Air M5”. Browse the model library to make a manual choice, then give the gift any nickname. Choose from 12 colors and optionally add your display name, a note, and up to 32 specs.
 - **Profile tags** lets you attach X and GitHub usernames or profile links to just that gift. They're public and self-reported. The site saves handles and builds links to the two profile sites. Tags have no effect on who can manage a post.
 - **Hover, focus, or press and hold** a device for the owner, model, finish, and up to five key specs. RAM and differences between similar devices take priority. Open the gift to see every spec and follow its profile links.
-- **All tech** searches by name, contributor, handle, device type, and spec. Try “MacBook Air 32GB”. The tree displays eight gifts per branch. Example gifts fill unoccupied spots on the first branch.
+- **Explore tree** opens one continuous map of the community's gifts. Drag or use the arrow keys to move, use the wheel, pinch or +/− to zoom, and press Home to fit the whole tree. Select a light to zoom to that branch. The small tree in the corner shows your position and takes you to any part of the canopy. Escape returns to the village.
+- **All tech** searches by name, contributor, handle, device type and spec. Try “MacBook Air 32GB”. Open a result and choose **Show on tree** to jump to that gift.
+- **Live** shows how many gifts are on the tree. A new post takes you back to your highlighted device. Other visitors can choose **New gift** or **Latest** without losing their place when someone shares.
 - **My tech** collects gifts posted from this browser. Share a device link or the collection link to give others viewing access.
 - **3D controls** include drag, pinch, wheel, arrow keys, plus and minus, Home to reset, and automatic rotation. Try folding the [iPhone Duo](https://christmas-tech-tree.vercel.app/#tech/example-phone) or inspecting the [MacBook Air](https://christmas-tech-tree.vercel.app/#tech/example-laptop). Decorative animation respects reduced motion.
 
@@ -44,19 +46,25 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-The browser tests launch their own local preview on port 4188 with an isolated data file. To redraw the valley, decorations, and tree from the pixel brushes in `scripts/`, run `npm run art`.
+The browser tests launch a local preview on port 4188 with an isolated data file. To regenerate the valley, decorations, close-up branches, and device sprite sheet, run `npm run art`.
+
+For Postgres development, use a disposable local server. Point `DATABASE_URL` at it for `npm run db:init`, then supply the same loopback URL as `TREE_TEST_DB` to `npm run dev`. The optional `npm run test:postgres` suite uses `TEST_DATABASE_URL` and creates and drops its own uniquely named database with a local role that can create databases. `TREE_TEST_VISITORS` sets the simulated visitor count for that suite. Keep credentials out of version control.
 
 ## Deploy on Vercel
 
 1. Import the repository as a Vite project and select Node.js 24.
-2. Connect a **private** Vercel Blob store in `iad1` to the project. The Blob SDK uses the connected store ID and the Vercel runtime's OIDC identity. No storage credentials belong in the client bundle.
-3. Deploy the project. The Vercel Function in `api/tree.ts` keeps preview and production trees separate. Verify that `GET /api/tree` returns JSON before posting.
+2. Add Neon Postgres through the Vercel Marketplace. The live site uses the free plan in the same region as its functions, `iad1`. Production needs a pooled `DATABASE_URL` for reads and writes and a direct `DATABASE_URL_UNPOOLED` for the PostgreSQL session that listens for updates. Keep both server-side and scoped to production.
+3. Initialize the tables once using `vercel env run --environment production -- npm run db:init` from a linked checkout. It is safe to run again. The SQL lives in `scripts/schema.sql`.
+4. For isolated Vercel preview deployments, connect a private Vercel Blob store to the preview environment. Previews use a separate snapshot. Production requires Postgres.
+5. Deploy. Check that the status reads **Live**. Open a second browser, share a gift, edit it, and remove it. Both windows should update without reloading. Track database compute, storage and transfer along with function and bandwidth usage in the provider dashboards.
 
 ## How it works
 
 - React renders the scene. A small orthographic voxel renderer projects visible faces into a depth buffer, so dragging the same model reveals the sides and back without a WebGL dependency.
 - An HTTP-only cookie is the editing credential. It lasts one year. Only a derived public identifier appears in the collection. Clearing the cookie or changing browsers loses access to edit those posts. Display names are public nicknames and are not verified identities.
 - The API validates and limits writes. A short-lived rate-limit bucket stores a keyed digest of the request address. The raw address and editing credential are never part of an entry. Posts, display names, profile tags, notes, and specs are public.
-- Each change uses an ETag precondition and retries concurrent changes. The UI checks for newer gifts while open and when returning to the tab. This small-project design reads one JSON snapshot and caps its public device list at 3.5 MB. A larger community would benefit from paged database reads and a moderation queue.
+- Postgres stores one row per gift. Writes lock a single counter for commit ordering. Each successful change notifies the live service in the same transaction. Removal erases the public details and keeps the ID and revision so returning visitors can drop stale copies.
+- `/api/live` streams server-sent events. Each running function instance shares a Postgres listener and an in-memory snapshot among active viewers. The first connection receives the current tree in batches. Reconnecting tabs request only changed IDs. The browser closes the stream while hidden and uses the paginated `/api/tree?after=…` endpoint if streaming is unavailable.
+- The overview displays recent ornaments and a light for each distant device. Close-ups draw only the visible branches and use a compact sprite sheet or individual interactive models depending on the scale. A spatial grid assigns positions without rearranging the tree on every new post. The browser retains the public records for local search, so initial transfer and memory grow with the collection.
 
 Fonts are locally bundled through Fontsource (Jersey 10 and Space Grotesk). Interface icons use custom pixel paths and Lucide.
