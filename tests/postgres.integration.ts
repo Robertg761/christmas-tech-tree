@@ -184,5 +184,83 @@ test(
     assert.equal(result.rows[0].gift, null)
     const cleanup = await store.changes(total, pageSize)
     assert.deepEqual(cleanup, [{ id: first.device.id, version: total + 2, device: null }])
+
+    // Concurrent views on multiple instances don't touch the live cursor.
+    const now = Date.now()
+    const page = randomUUID()
+    await Promise.all([store, other].map((repo) => repo.metrics.recordView(commands[0].owner, page, now)))
+    await Promise.all(
+      Array.from({ length: 30 }, (_, i) =>
+        (i % 2 ? store : other).metrics.recordView('viewer', randomUUID(), now),
+      ),
+    )
+    const report = await store.metrics.report('all', now)
+    assert.deepEqual(report.totals, {
+      visitors: 2,
+      views: 31,
+      contributors: total,
+      gifts: total,
+      converted: 1,
+    })
+    assert.deepEqual(await other.changes(deleted.version, pageSize), [])
+    assert.equal(report.series.at(-1)?.views, 31)
+    assert(!JSON.stringify(report).includes(commands[0].owner))
+    await db.query(await readFile(new URL('../scripts/schema.sql', import.meta.url), 'utf8'))
+    assert.deepEqual(await other.metrics.report('all', now), report)
   },
 )
+
+test('migration counts existing posts once and hourly and daily reports agree across dates', async (t) => {
+  const name = 'unboxed_history_' + randomUUID().replaceAll('-', '')
+  const admin = new Client({ connectionString: source.href })
+  await admin.connect()
+  try {
+    await admin.query('CREATE DATABASE ' + name)
+  } catch (e) {
+    await admin.end()
+    throw e
+  }
+  const url = new URL('/' + name, source).href
+  const db = new Client({ connectionString: url })
+  const repo = postgresRepository(url, url)
+  t.after(async () => {
+    try {
+      await Promise.all([repo.end(), db.end()])
+      await admin.query('DROP DATABASE ' + name + ' WITH (FORCE)')
+    } finally {
+      await admin.end()
+    }
+  })
+  await db.connect()
+  const schema = await readFile(new URL('../scripts/schema.sql', import.meta.url), 'utf8')
+  await db.query(`CREATE SCHEMA unboxed;
+    CREATE TABLE unboxed.gifts(id uuid PRIMARY KEY, revision bigint UNIQUE NOT NULL, gift jsonb)`)
+  const before = Date.parse('2026-12-26T03:29:59Z')
+  const after = before + 1000
+  for (const [i, owner] of ['a', 'a', 'b', 'c', 'd'].entries()) {
+    const item = { id: randomUUID(), owner, createdAt: i ? after : before, example: i === 3 }
+    await db.query('INSERT INTO unboxed.gifts VALUES ($1,$2,$3)', [item.id, i + 1, i === 4 ? null : item])
+  }
+  await db.query(schema)
+  const history = await repo.metrics.report('all', after)
+  assert.equal(history.firstView, null)
+  assert.equal(history.totals.gifts, 3)
+  assert.equal(history.totals.contributors, 2)
+  await repo.metrics.recordView('a', randomUUID(), before)
+  await repo.metrics.recordView('a', randomUUID(), after)
+  await repo.metrics.recordView('c', randomUUID(), after)
+  await db.query(schema)
+  const daily = await repo.metrics.report('7d', after)
+  assert.equal(daily.firstView, '2026-12-25T23')
+  assert.deepEqual(daily.totals, { visitors: 2, views: 3, contributors: 2, gifts: 3, converted: 1 })
+  assert.equal(daily.series[5].visitors, 1)
+  assert.equal(daily.series[6].visitors, 2)
+  const hourly = await repo.metrics.report('today', after)
+  assert.deepEqual(hourly.series, [
+    { period: '2026-12-26T00', visitors: 2, views: 2, contributors: 2, gifts: 2, converted: 1 },
+  ])
+  const empty = await repo.metrics.report('today', after + 86_400_000)
+  assert.equal(empty.firstView, daily.firstView)
+  assert.equal(empty.totals.visitors, 0)
+  assert.equal(empty.totals.gifts, 0)
+})

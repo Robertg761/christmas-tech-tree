@@ -68,7 +68,7 @@ test('two visitors see adds, edits and removals in place and recover changes mad
     await expect(guest.locator('.description h3')).toHaveText('Dream phone')
     await button(guest, 'Show on tree').click()
     await expect(guest.locator('.highlighted')).toHaveAccessibleName('Inspect Dream phone')
-    expect(calls.every((url) => url.startsWith('/api/live'))).toBe(true)
+    expect(calls.filter((url) => !url.startsWith('/api/live'))).toEqual(['/api/visit'])
 
     await guest.evaluate(() => window.dispatchEvent(new Event('offline')))
     await expect(scene).toHaveAttribute('data-connection', 'offline')
@@ -78,6 +78,7 @@ test('two visitors see adds, edits and removals in place and recover changes mad
     await expect(scene).toHaveAttribute('data-connection', 'live')
     await expect(button(guest, 'Inspect Folding phone')).toBeVisible()
     expect(calls.some((url) => /live\?after=\d+/.test(url))).toBe(true)
+    expect(calls.filter((url) => url === '/api/visit')).toHaveLength(1)
 
     const deletion = await owner.request.delete('/api/tree', {
       data: { id: gift.id, updatedAt: gift.updatedAt },

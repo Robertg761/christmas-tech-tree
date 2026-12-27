@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import type { Device, GiftInput } from '../src/lib/devices.js'
 import type { Update } from '../src/lib/updates.js'
 import { modify, Problem, type Store, type Tree } from './store.js'
+import { historyFor, recordGift, snapshotMetrics, type Metrics } from './metrics.js'
 
 export type Change = { version: number; id: string; device: Device | null }
 export type Command = {
@@ -16,6 +17,7 @@ export type Saved = { device: Device; version: number } | { removed: string; ver
 export type Subscription = { read: (after: number) => Promise<Change[]>; close: () => void }
 
 export interface Repository {
+  metrics: Metrics
   changes(after: number, limit: number): Promise<Change[]>
   write(input: Command): Promise<Saved>
   subscribe(changed: () => void, failed: () => void): Promise<Subscription>
@@ -89,6 +91,7 @@ export function snapshotRepository(store: Store): Repository {
   }
   return {
     changes,
+    metrics: snapshotMetrics(store),
     async write(command) {
       const saved = await modify<Saved>(store, (tree) => {
         const { id, owner, ip } = command
@@ -100,6 +103,8 @@ export function snapshotRepository(store: Store): Repository {
         const recent = tree.devices.filter((d) => d.owner === owner && now - d.createdAt < windowMs).length
         const device = decide(command, current, recent, activity.filter((e) => e.key === key).length, now)
         if (device && device === current) return { device, version: revisions[id] }
+        historyFor(tree)
+        if (command.method === 'POST') recordGift(tree, owner, now)
         tree.activity = [...activity, { key, time: now }]
         const version = Object.values(revisions).reduce((a, b) => Math.max(a, b), 0) + 1
         revisions[id] = version

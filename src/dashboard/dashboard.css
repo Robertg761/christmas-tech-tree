@@ -1,0 +1,928 @@
+:root {
+  color-scheme: dark;
+  --ink: #080f23;
+  --card: #101c36;
+  --line: #263655;
+  --text: #f6f8ff;
+  --quiet: #abbdda;
+  --gold: #ffda6a;
+  --pixel: 'Jersey 10', monospace;
+  background: var(--ink);
+  color: var(--text);
+  font:
+    500 15px/1.5 'Space Grotesk Variable',
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+p,
+h1,
+h2,
+dl,
+dt,
+dd {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+a,
+summary {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+button,
+a,
+summary,
+nav,
+.section-head,
+.toolbar,
+.actions,
+.switch,
+.pager,
+.legend,
+.legend span,
+.hero p,
+dt,
+.private,
+.chart-note,
+.participation-line,
+.tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+button,
+a {
+  justify-content: center;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+a:hover,
+button:not(:disabled):hover,
+summary:hover {
+  color: var(--gold);
+}
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+svg {
+  flex: none;
+}
+img {
+  image-rendering: pixelated;
+}
+h1 {
+  font: 400 clamp(50px, 5vw, 72px)/0.94 var(--pixel);
+  color: #fffbef;
+  letter-spacing: -0.012em;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+[role='alert'] {
+  color: #ffb5b5;
+  margin-block: 12px;
+}
+.wrap {
+  max-width: 1216px;
+  width: 90%;
+  margin: auto;
+}
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.visitors {
+  --accent: #5ee2c3;
+}
+.views {
+  --accent: #87b5ff;
+}
+.contributors {
+  --accent: var(--gold);
+}
+.gifts {
+  --accent: #ff8f90;
+}
+.only {
+  --accent: #536d98;
+}
+header {
+  border-bottom: 1px solid #20304c;
+}
+nav {
+  height: 74px;
+  font-size: 14px;
+}
+.brand {
+  font: 400 36px/1 var(--pixel);
+  color: #fffbed;
+  gap: 6px;
+}
+.private {
+  margin-left: 10px;
+  color: var(--quiet);
+  border-left: 1px solid #364461;
+  padding-left: 18px;
+  gap: 6px;
+}
+.tree-link {
+  margin-left: auto;
+  gap: 3px;
+}
+.sign-out {
+  margin-left: 20px;
+  color: var(--quiet);
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  margin-top: 24px;
+  padding: 30px 32px;
+  overflow: hidden;
+  background: #111f42;
+  border-radius: 16px;
+}
+.hero h1 {
+  text-shadow:
+    0 3px #5673a2,
+    0 6px #0b1736;
+}
+.hero p {
+  color: #dae6ff;
+  margin-top: 13px;
+  font-size: 14px;
+}
+.hero p span {
+  color: #b1c5e9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero p span::before {
+  content: '';
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/valley.png') right 87% / 76% auto no-repeat;
+}
+.landscape::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #111f42 25%, #111f42eb 36%, #111f4273 53%, transparent 75%);
+  border-radius: 16px;
+  border: 1px solid #91baff25;
+}
+.moon {
+  position: absolute;
+  right: 23%;
+  width: 74px;
+  top: 3%;
+}
+.evergreen {
+  position: absolute;
+  height: 89%;
+  aspect-ratio: 232 / 288;
+  bottom: 5%;
+  right: 8%;
+}
+.evergreen img:first-child {
+  width: 100%;
+}
+.evergreen img + img {
+  position: absolute;
+  width: 31%;
+  left: 34.5%;
+  top: -2.5%;
+}
+.section-head,
+.toolbar {
+  justify-content: space-between;
+}
+.toolbar {
+  margin: 22px 0 18px;
+}
+.switch {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.25;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #0d172e;
+  padding: 4px;
+}
+.switch button {
+  border-radius: 7px;
+  padding: 8px 15px;
+  color: var(--quiet);
+}
+.switch button[aria-pressed='true'] {
+  background: #293d64;
+  box-shadow: inset 0 0 0 1px #415880;
+  color: white;
+}
+.actions {
+  gap: 22px;
+}
+.refresh {
+  color: var(--quiet);
+  font-size: 13px;
+  min-height: 36px;
+}
+.control {
+  background: #182848;
+  box-shadow: inset 0 0 0 1px #32486f;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 10px 16px;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 22px 0;
+}
+.summary div {
+  padding: 0 clamp(16px, 2.3vw, 34px);
+}
+.summary div + div {
+  border-left: 1px solid var(--line);
+}
+dt {
+  color: #d1ddf4;
+  font-size: 15px;
+}
+dt svg {
+  color: var(--accent);
+}
+dd {
+  line-height: 1.1;
+  font-size: 40px;
+  font-weight: 650;
+  margin-top: 10px;
+  letter-spacing: -0.045em;
+}
+.charts {
+  margin: 18px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(302px, 1fr);
+  gap: 18px;
+}
+.charts .panel {
+  padding: 24px 26px;
+}
+.activity {
+  display: flex;
+  flex-direction: column;
+}
+.activity .switch {
+  font-size: 13px;
+  border: 0;
+  border-radius: 9px;
+  background: #09142b;
+}
+.activity .switch button {
+  padding: 6px 12px;
+}
+.legend {
+  font-size: 13px;
+  color: #d2def6;
+  gap: 19px;
+  margin-top: 15px;
+}
+i {
+  display: block;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+.legend i,
+.tooltip i,
+.participation-line i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.graph {
+  position: relative;
+  flex: 1;
+  min-height: 170px;
+  margin: 26px 14px 56px 38px;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.gridline {
+  position: absolute;
+  width: 100%;
+  border-bottom: 1px dashed #2a3c5d;
+}
+.gridline:first-child {
+  border-bottom-style: solid;
+  border-color: #465979;
+}
+.gridline span {
+  position: absolute;
+  right: 100%;
+  margin-right: 14px;
+  transform: translateY(-50%);
+}
+.x-label {
+  position: absolute;
+  top: 100%;
+  margin-top: 11px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.plot {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.bar-pair {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  flex: 1;
+  min-width: 0;
+  gap: min(3px, 8%);
+}
+.bar-pair.inspecting {
+  background: #8da6d214;
+}
+.bar-pair i {
+  width: 34%;
+  max-width: 26px;
+  border-radius: 3px 3px 0 0;
+}
+.tooltip {
+  pointer-events: none;
+  width: max-content;
+  min-width: 177px;
+  z-index: 1;
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  background: #070e21f7;
+  box-shadow: 0 8px 25px #03071e73;
+  border: 1px solid #3b5072;
+  border-radius: 10px;
+  padding: 12px 15px;
+  color: var(--text);
+}
+.tooltip span {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.tooltip b,
+.participation-line b {
+  margin-left: auto;
+}
+.chart-note,
+.participation p {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.participation {
+  display: flex;
+  flex-direction: column;
+}
+.participation h2 {
+  padding-block: 6px;
+}
+.ring {
+  position: relative;
+  width: 164px;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  margin-block: 17px;
+  align-self: center;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 9;
+}
+.ring .track {
+  stroke: #536d98;
+}
+.ring .progress {
+  stroke: var(--gold);
+}
+.ring strong {
+  font-size: 32px;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+.ring span {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.participation-line {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.participation p {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.breakdown {
+  padding: 22px 26px 10px;
+}
+.pager {
+  font-size: 13px;
+  color: var(--quiet);
+  gap: 6px;
+}
+.pager span {
+  margin-right: 8px;
+}
+.pager button {
+  padding: 8px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 10px;
+}
+td,
+th {
+  padding: 12px 0;
+  font-weight: 500;
+  text-align: right;
+}
+th:first-child {
+  text-align: left;
+}
+thead th {
+  color: var(--quiet);
+  font-size: 13px;
+}
+thead th::first-letter {
+  text-transform: uppercase;
+}
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+tbody tr:hover {
+  background: #182846;
+}
+details {
+  margin: 24px 0 48px;
+  max-width: 76ch;
+  color: var(--quiet);
+  font-size: 14px;
+}
+summary {
+  width: fit-content;
+  list-style: none;
+  font-weight: 600;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] svg {
+  transform: rotate(180deg);
+}
+details p {
+  margin-top: 15px;
+}
+details strong {
+  color: #edf4ff;
+}
+.gate {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    linear-gradient(#0810281f, #08102857),
+    url('/valley.png') center / cover;
+  image-rendering: pixelated;
+}
+.gate-card {
+  width: min(428px, 100%);
+  padding: 38px;
+  text-align: center;
+  background: #0e1a35fa;
+  border-color: #3d5277;
+  box-shadow: 0 20px 74px #050b2270;
+}
+.gate-card .brand {
+  font-size: 30px;
+  margin: 0 auto 25px;
+  width: fit-content;
+}
+.gate-card h1 {
+  font-size: 50px;
+}
+.gate-card > p:not([role='alert']) {
+  color: var(--quiet);
+  margin: 10px 0 28px;
+  font-size: 15px;
+}
+.gate-card form {
+  text-align: left;
+}
+.key-field {
+  margin-top: 7px;
+  position: relative;
+}
+.key-field button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 46px;
+  color: var(--quiet);
+}
+.key-field input {
+  width: 100%;
+  font-size: 16px;
+  background: #080f23;
+  padding: 11px 46px 11px 13px;
+  border: 1px solid #455c86;
+  border-radius: 9px;
+}
+.gate-card label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.gate-card > a:last-child {
+  font-size: 14px;
+  color: var(--quiet);
+  margin: 24px auto 0;
+  width: fit-content;
+}
+.gate-card > a:hover {
+  color: var(--gold);
+}
+.primary {
+  margin-top: 18px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+  width: 100%;
+  padding: 13px;
+  border-radius: 9px;
+}
+.primary:not(:disabled):hover {
+  color: var(--ink);
+  background: #ffe595;
+}
+
+@media (max-width: 1000px) {
+  .wrap {
+    width: 94%;
+  }
+  .hero {
+    margin-top: 18px;
+    padding: 26px;
+  }
+  .landscape {
+    background-position: right 90%;
+  }
+  .charts {
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .charts .panel,
+  .breakdown {
+    padding: 20px;
+  }
+  .activity .switch button {
+    padding-inline: 9px;
+  }
+  .refresh {
+    font-size: 12px;
+  }
+  .actions {
+    gap: 14px;
+  }
+  .toolbar {
+    margin-block: 16px;
+  }
+  dd {
+    font-size: 34px;
+  }
+}
+@media (max-width: 800px) {
+  .switch button {
+    padding-inline: 11px;
+  }
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .participation {
+    display: grid;
+    grid-template-columns: 142px auto;
+    gap: 4px 22px;
+    align-items: center;
+  }
+  .participation h2 {
+    padding: 0;
+  }
+  .participation p {
+    padding: 0;
+    margin-top: 4px;
+  }
+  .ring {
+    grid-column: 1;
+    grid-row: 1/5;
+    width: 139px;
+    margin: 0;
+  }
+  .ring strong {
+    font-size: 28px;
+  }
+  .participation-line {
+    margin-top: 0;
+  }
+  .summary div {
+    padding-inline: 13px;
+  }
+  dt {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .hero p {
+    font-size: 13px;
+  }
+  .hero p span {
+    font-size: 0;
+    gap: 0;
+  }
+  .hero p span::after {
+    content: 'NT';
+    font-size: 12px;
+    margin-left: 6px;
+  }
+  .landscape {
+    background-size: 80% auto;
+  }
+  .moon {
+    width: 56px;
+    right: 27%;
+  }
+  .evergreen {
+    right: 6%;
+  }
+}
+@media (max-width: 700px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  nav {
+    height: 60px;
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 29px;
+    gap: 3px;
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .sign-out {
+    margin-left: 10px;
+    gap: 5px;
+  }
+  .private {
+    display: none;
+  }
+  .hero {
+    margin-top: 12px;
+    padding: 26px 18px;
+  }
+  .hero h1 {
+    font-size: clamp(36px, 9.8vw, 50px);
+    text-shadow:
+      0 2px #5673a2,
+      0 4px #0b1736;
+  }
+  .hero p {
+    margin-top: 11px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .landscape {
+    background-size: auto 165%;
+    background-position: right 91%;
+  }
+  .landscape::after {
+    background: linear-gradient(90deg, #111f42 10%, #111f42db 45%, transparent 81%);
+  }
+  .moon {
+    display: none;
+  }
+  .evergreen {
+    right: 4%;
+    height: 84%;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+    margin: 12px 0;
+    gap: 10px;
+  }
+  .toolbar .switch,
+  .actions {
+    width: 100%;
+  }
+  .actions {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .switch {
+    font-size: 13px;
+  }
+  .switch button {
+    flex: auto;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  .actions .control {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+  }
+  .summary div {
+    padding: 16px 18px;
+  }
+  .summary div:nth-child(odd) {
+    border-left: none;
+  }
+  .summary div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  dd {
+    font-size: 32px;
+    margin-top: 7px;
+  }
+  .panel,
+  .hero,
+  .landscape::after {
+    border-radius: 13px;
+  }
+  .charts .panel,
+  .breakdown {
+    padding: 17px 16px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  .activity .switch {
+    font-size: 12px;
+    padding: 3px;
+  }
+  .activity .switch button {
+    padding: 7px 8px;
+  }
+  .graph {
+    margin: 24px 13px 47px 26px;
+    min-height: 147px;
+    font-size: 10px;
+  }
+  .gridline span {
+    margin-right: 8px;
+  }
+  .bar-pair i {
+    border-radius: 2px 2px 0 0;
+  }
+  .chart-note,
+  .participation p {
+    font-size: 12px;
+  }
+  .participation {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 5px 15px;
+  }
+  .ring {
+    width: 108px;
+  }
+  .ring strong {
+    font-size: 22px;
+  }
+  .ring span {
+    font-size: 11px;
+  }
+  .participation-line {
+    font-size: 13px;
+  }
+  thead th {
+    font-size: 11px;
+  }
+  thead th span {
+    display: none;
+  }
+  td,
+  th {
+    font-size: 13px;
+    padding-block: 10px;
+  }
+  tbody th {
+    white-space: nowrap;
+  }
+  details {
+    font-size: 13px;
+  }
+  .gate {
+    padding: 18px;
+    background-image: linear-gradient(#0810281f, #08102857), url('/valley-portrait.png');
+  }
+  .gate-card {
+    padding: 30px 22px;
+  }
+}
+@media (max-width: 380px) {
+  .wrap {
+    width: calc(100% - 22px);
+  }
+  .hero {
+    padding-inline: 12px;
+  }
+  .evergreen {
+    right: 2%;
+    height: 76%;
+  }
+  .summary div {
+    padding: 13px 11px;
+  }
+  dt {
+    font-size: 13px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  .charts .panel,
+  .breakdown {
+    padding-inline: 11px;
+  }
+  .activity .switch button {
+    padding-inline: 6px;
+  }
+  .participation {
+    gap: 4px 11px;
+    grid-template-columns: 95px auto;
+  }
+  .ring {
+    width: 95px;
+  }
+  .ring strong {
+    font-size: 19px;
+  }
+  .ring span {
+    font-size: 10px;
+  }
+  .sign-out svg {
+    display: none;
+  }
+  thead th {
+    font-size: 10px;
+  }
+}

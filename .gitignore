@@ -5,6 +5,7 @@ dist-ssr/
 .env*
 !.env.example
 .local-data/
+analytics-key.txt
 *.tsbuildinfo
 .DS_Store
 playwright-report/

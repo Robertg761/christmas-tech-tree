@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Device, GiftInput, TreeState } from './devices'
 import { applyUpdate, type Update } from './updates'
+import { recordPageView } from './visit'
 
 export type Connection = 'connecting' | 'live' | 'retrying' | 'offline'
 type Snapshot = Update & { me: string }
@@ -82,6 +83,7 @@ export function useCommunity() {
         do {
           page = await request<Snapshot>(undefined, cursor)
           if (token !== generation || !active) return
+          if (page.me) recordPageView()
           if (page.more && page.version <= (cursor ?? 0)) throw new Error('Invalid cursor')
           // A gift can change while the previous page is in flight.
           for (const d of page.devices) {
@@ -129,6 +131,7 @@ export function useCommunity() {
         if (stream !== source) return
         try {
           owner = JSON.parse(e.data).me
+          if (owner) recordPageView()
           heartbeat()
         } catch {
           void fallback()

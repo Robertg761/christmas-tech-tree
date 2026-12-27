@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "regions": ["iad1"],
+  "rewrites": [
+    { "source": "/analytics", "destination": "/analytics.html" },
+    { "source": "/analytics/", "destination": "/analytics.html" }
+  ],
   "functions": { "api/live.ts": { "maxDuration": 300, "supportsCancellation": true } },
   "headers": [
     {

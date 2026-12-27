@@ -50,6 +50,28 @@ The browser tests launch a local preview on port 4188 with an isolated data file
 
 For Postgres development, use a disposable local server. Point `DATABASE_URL` at it for `npm run db:init`, then supply the same loopback URL as `TREE_TEST_DB` to `npm run dev`. The optional `npm run test:postgres` suite uses `TEST_DATABASE_URL` and creates and drops its own uniquely named database with a local role that can create databases. `TREE_TEST_VISITORS` sets the simulated visitor count for that suite. Keep credentials out of version control.
 
+## Private analytics
+
+Open `/analytics` and sign in with the owner access key. The dashboard shows unique visitors, page views, contributors, gifts added and participation. Choose today, the last 7 or 30 calendar days, or all time. Times use Newfoundland time. The dashboard refreshes every minute while visible. Export CSV includes the chart rows and a whole-period total.
+
+- A visible page load counts once after the tree establishes its editing cookie. Reloads can add page views, up to 120 per browser per hour. Opening panels, reconnecting the live stream, polling and viewing analytics do not. The site skips visits from browsers without cookies, common bots, deployment previews, headless browsers and browsers with Do Not Track or Global Privacy Control enabled.
+- People are estimated by distinct browsers. A shared browser counts once and a person using two browsers can count twice. Each browser counts once for the whole period even if it appears in several rows. Participation measures the share of tracked visitors who also posted in the selected period.
+- A successful new gift counts once, even if later removed. Edits, retries and examples do not count. The migration counts existing gifts by their original creation time. Earlier removals and past views cannot be reconstructed. A dash or a blank CSV field means visit data was unavailable.
+- Hourly counts use a stable, pseudonymous analytics ID for each browser. The analytics table stores counts and the most recent random page ID in that hour. It does not store cookies, IP addresses, display names, URLs or gift contents. The authenticated endpoint returns only aggregate counts.
+
+For local development, the first dashboard request creates `.local-data/analytics-key.txt` unless `ANALYTICS_KEY` is set. This development key only works against that local server. Keep production credentials outside the repository.
+
+For a new production installation, run the schema migration below and set `ANALYTICS_KEY` as a production-only Vercel Secret before deployment. Generate a random 32-byte key and save it in a private password manager or a file readable only by the owner. Run these commands from a linked checkout.
+
+```sh
+mkdir -p -m 700 "$HOME/.config/christmas-tech-tree"
+key_file="$HOME/.config/christmas-tech-tree/analytics-key.txt"
+node -e "require('node:fs').writeFileSync(process.argv[1], require('node:crypto').randomBytes(32).toString('base64url'), { mode: 0o600, flag: 'wx' })" "$key_file"
+vercel env add ANALYTICS_KEY --environment production --type secret < "$key_file"
+```
+
+The dashboard issues a separate HttpOnly session cookie for 24 hours. It denies access if the key is missing or shorter than 32 characters. To revoke access, replace the production secret with a fresh key and redeploy. Never prefix this setting with `VITE_` or put a key in a URL.
+
 ## Deploy on Vercel
 
 1. Import the repository as a Vite project and select Node.js 24.

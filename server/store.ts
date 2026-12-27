@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { Device } from '../src/lib/devices.js'
+import type { History } from './metrics.js'
 
 export type Activity = { key: string; time: number }
 export type Tree = {
@@ -7,6 +8,7 @@ export type Tree = {
   activity: Activity[]
   salt: string
   revisions?: Record<string, number>
+  metrics?: History
 }
 export type Snapshot = { tree: Tree; version: string | null }
 export type Store = {

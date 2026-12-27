@@ -10,14 +10,30 @@ const maxRequest = 32 * 1024
 
 const digest = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 32)
 
-export function identity(req: IncomingMessage, res: ServerResponse) {
-  const secure = !!process.env.VERCEL || req.headers['x-forwarded-proto'] === 'https'
-  const cookieName = (secure ? '__Host-' : '') + 'unboxed'
-  const cookie = req.headers.cookie
+export const secureRequest = (req: IncomingMessage) =>
+  !!process.env.VERCEL || req.headers['x-forwarded-proto'] === 'https'
+
+export function sameOrigin(req: IncomingMessage) {
+  const { origin, host } = req.headers
+  const site = req.headers['sec-fetch-site']
+  return (
+    (!origin || origin === 'https://' + host || (!secureRequest(req) && origin === 'http://' + host)) &&
+    (!site || site === 'same-origin')
+  )
+}
+
+export function cookieValue(req: IncomingMessage, cookieName: string) {
+  return req.headers.cookie
     ?.split(';')
     .map((s) => s.trim())
     .find((s) => s.startsWith(cookieName + '='))
     ?.slice(cookieName.length + 1)
+}
+
+export function identity(req: IncomingMessage, res: ServerResponse) {
+  const secure = secureRequest(req)
+  const cookieName = (secure ? '__Host-' : '') + 'unboxed'
+  const cookie = cookieValue(req, cookieName)
   const current = cookie && /^[a-f0-9]{64}$/.test(cookie) ? cookie : null
   const session = current ?? randomBytes(32).toString('hex')
   const me = digest('owner/' + session)
@@ -74,7 +90,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse, store: R
   try {
     const method = req.method
 
-    const { me, secure, current } = identity(req, res)
+    const { me, current } = identity(req, res)
     if (method === 'GET' || method === 'HEAD') {
       const after = cursor(req) ?? 0
       const rows = await store.changes(after, pageSize + 1)
@@ -86,12 +102,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse, store: R
       res.setHeader('Allow', 'GET, HEAD, POST, PUT, DELETE')
       throw new Problem(405, 'Method not allowed.')
     }
-    const origin = req.headers.origin
-    const host = req.headers.host
-    if (
-      (origin && origin !== 'https://' + host && (secure || origin !== 'http://' + host)) ||
-      (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
-    ) {
+    if (!sameOrigin(req)) {
       throw new Problem(403, 'Open the tree directly to make changes.')
     }
     if (!current) throw new Problem(401, 'Allow cookies and refresh the tree to save your tech.')

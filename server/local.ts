@@ -1,7 +1,18 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { emptyTree, type Store, type Tree } from './store.js'
+
+export function localDashboardKey() {
+  if (process.env.ANALYTICS_KEY) return process.env.ANALYTICS_KEY
+  const file = '.local-data/analytics-key.txt'
+  if (!existsSync(file)) {
+    mkdirSync('.local-data', { recursive: true })
+    writeFileSync(file, randomBytes(32).toString('base64url'), { flag: 'wx', mode: 0o600 })
+    console.log('Local dashboard key saved in ' + file)
+  }
+  return readFileSync(file, 'utf8').trim()
+}
 
 /** Development uses its own file. It never needs access to production data. */
 export function fileStore(dir: string): Store {

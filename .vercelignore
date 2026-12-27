@@ -1,0 +1,13 @@
+.local-data
+analytics-key.txt
+.env*
+.vercel/
+node_modules/
+dist
+dist-ssr/
+test-results
+playwright-report/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store

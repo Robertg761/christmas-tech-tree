@@ -41,7 +41,9 @@ export function Help({ close, add, compare }: { close: () => void; add: () => vo
             <h3>Find your tech</h3>
             <p>
               Details and profile links are public. Tags are self-reported. A cookie keeps your edit and
-              remove controls in this browser. Clearing it means losing that access.
+              remove controls in this browser. Clearing it means losing that access. The site uses the same
+              cookie to count visits and contributions privately. Do Not Track and Global Privacy Control turn
+              off visit counting.
             </p>
           </div>
         </section>
